@@ -37,7 +37,7 @@ export default function Home() {
 
       <section className="main">
         <header className="topbar">
-          <div><div className="eyebrow">Quinta-feira, 3 de dezembro</div><h1>Visão geral</h1></div>
+          <div><div className="eyebrow">Sexta-feira, 4 de dezembro</div><h1>Visão geral</h1></div>
           <div className="top-actions"><button className="icon-button" aria-label="Notificações">♧</button><div className="avatar-pair"><div className="avatar one">B</div><div className="avatar two">A</div></div></div>
         </header>
 
