@@ -31,7 +31,7 @@ export default function Home() {
         <div className="sidebar-bottom">
           <div className="nav-label">PREFERÊNCIAS</div>
           <nav className="nav"><a className="nav-item" href="#"><span className="nav-icon">⚙</span>Configurações</a></nav>
-          <div className="couple-card"><div className="couple-title">Espaço do casal</div><div className="couple-sub">Finanças individuais e compartilhadas em um só lugar.</div></div>
+          <a className="couple-card" href="/casal"><div className="couple-title">Espaço do casal ↗</div><div className="couple-sub">Criar espaço, convidar ou conectar a outra pessoa.</div></a>
         </div>
       </aside>
 
