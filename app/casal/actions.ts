@@ -40,7 +40,7 @@ export async function createInvite() {
 
 export async function joinCouple(formData: FormData) {
   const code = String(formData.get("code") ?? "").trim().toUpperCase();
-  if (!/^[A-F0-9]{10}$/.test(code)) redirect("/casal?error=codigo-invalido");
+  if (!/^[A-F0-9]{12}$/.test(code)) redirect("/casal?error=codigo-invalido");
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
