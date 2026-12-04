@@ -7,3 +7,8 @@ out
 .vercel
 .DS_Store
 *.tsbuildinfo
+
+.open-next
+.wrangler
+.dev.vars
+cloudflare-env.d.ts
