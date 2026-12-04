@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createTransaction } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; tipo?: string }> };
 const errors: Record<string,string> = {
   "dados-invalidos": "Confira os campos. O valor deve ser maior que zero.",
   "nao-foi-possivel-salvar": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
@@ -11,6 +11,7 @@ const money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 
 export default async function TransactionsPage({searchParams}:Props) {
   const params=await searchParams;
+  const initialKind=params.tipo==="receita"?"income":"expense";
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) redirect("/login");
@@ -36,7 +37,7 @@ export default async function TransactionsPage({searchParams}:Props) {
           <div className="couple-box-label">NOVO REGISTRO</div><h2>Adicionar lançamento</h2>
           <form action={createTransaction} className="auth-form transaction-form">
             <label htmlFor="kind">Tipo</label>
-            <select id="kind" name="kind" required defaultValue="expense"><option value="expense">Despesa</option><option value="income">Receita</option></select>
+            <select id="kind" name="kind" required defaultValue={initialKind}><option value="expense">Despesa</option><option value="income">Receita</option></select>
             <label htmlFor="description">Descrição</label>
             <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." maxLength={160} required />
             <label htmlFor="amount">Valor (R$)</label>
