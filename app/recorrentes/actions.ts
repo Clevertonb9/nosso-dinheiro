@@ -153,3 +153,30 @@ export async function updateRecurringIncomeStatus(formData: FormData) {
   if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
   redirect("/recorrentes?tab=receitas&saved=1");
 }
+
+
+export async function updateRecurringExpenseStatus(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!id || !["active","paused","cancelled"].includes(status)) redirect("/recorrentes?error=nao-salvou");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
+  if (!membership) redirect("/casal");
+  const { error } = await supabase.from("recurring_expenses").update({status}).eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
+  if (error) redirect("/recorrentes?error=nao-salvou");
+  redirect("/recorrentes?saved=1");
+}
+
+export async function deleteRecurringIncome(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
+  if (!membership) redirect("/casal");
+  const { error } = await supabase.from("recurring_incomes").delete().eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
+  if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  redirect("/recorrentes?tab=receitas&deleted=1");
+}
