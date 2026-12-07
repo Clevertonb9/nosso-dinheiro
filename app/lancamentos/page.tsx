@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createTransaction } from "./actions";
+import { createTransaction, deleteTransaction } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; tipo?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; tipo?: string }> };
 const errors: Record<string,string> = {
   "dados-invalidos": "Confira os campos. O valor deve ser maior que zero.",
   "nao-foi-possivel-salvar": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
+  "nao-foi-possivel-excluir": "Não foi possível excluir este lançamento.",
 };
 const money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 
@@ -33,6 +34,7 @@ export default async function TransactionsPage({searchParams}:Props) {
       </div>
       {params.error && <div className="auth-alert error">{errors[params.error] ?? "Ocorreu um erro."}</div>}
       {params.saved && <div className="auth-alert success">Lançamento salvo com sucesso.</div>}
+      {params.deleted && <div className="auth-alert success">Lançamento excluído com sucesso.</div>}
       <div className="transactions-layout">
         <section className="couple-box">
           <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : "NOVO REGISTRO"}</div><h2>{salaryMode ? "Adicionar meu salário" : "Adicionar lançamento"}</h2>
@@ -59,7 +61,7 @@ export default async function TransactionsPage({searchParams}:Props) {
             <div className="real-transactions">{rows.map((item)=> <article className="real-transaction" key={item.id}>
               <div className={"real-transaction-icon "+(item.kind==="income"?"income":"expense")}>{item.kind==="income"?"↗":"↘"}</div>
               <div className="real-transaction-info"><strong>{item.description}</strong><span>{new Date(item.occurred_on+"T12:00:00").toLocaleDateString("pt-BR")} · {item.visibility==="private"?"Privado":"Compartilhado"} · {item.status==="paid"?"Concluído":"Pendente"}</span>{item.notes&&<small>{item.notes}</small>}</div>
-              <strong className={"real-transaction-value "+(item.kind==="income"?"income":"expense")}>{item.kind==="income"?"+":"−"} {money.format(Number(item.amount))}</strong>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}><strong className={"real-transaction-value "+(item.kind==="income"?"income":"expense")}>{item.kind==="income"?"+":"−"} {money.format(Number(item.amount))}</strong><form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button type="submit" className="transactions-back" style={{ cursor: "pointer", border: "1px solid rgba(255,100,100,.35)", color: "#ff8585", background: "transparent" }}>Excluir</button></form></div>
             </article>)}</div>}
         </section>
       </div>
