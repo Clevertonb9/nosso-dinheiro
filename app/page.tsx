@@ -30,7 +30,7 @@ export default async function Home() {
   const sharedExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid"&&x.visibility==="shared").reduce((s,x)=>s+Number(x.amount),0);
   const mySharedPaid=(mySharedParts??[]).filter(part=>visibleMonth.some(x=>x.id===part.transaction_id&&x.status==="paid")).reduce((s,x)=>s+Number(x.planned_amount),0);
   const expenses=personalExpenses+mySharedPaid;
-  const pendingExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="pending").reduce((s,x)=>s+Number(x.amount),0);
+
   const balance=incomes-expenses;
   const chartMonths=Array.from({length:6},(_,i)=>{
     const date=new Date(now.getFullYear(),now.getMonth()-5+i,1);
@@ -44,12 +44,11 @@ export default async function Home() {
   const upcoming=upcomingRows??[];
 
   const cards=[
-    {label:"Resultado do mês",value:money.format(balance),note:"Receitas menos despesas pagas",icon:"◈",className:""},
-    {label:"Receitas recebidas",value:money.format(incomes),note:"Neste mês",icon:"↗",className:"positive"},
-    {label:"Despesas pagas",value:money.format(expenses),note:"Neste mês",icon:"↘",className:""},
-    {label:"Despesas pendentes",value:money.format(pendingExpenses),note:"Aguardando pagamento",icon:"▣",className:""}
-  ];
-  return <main className="dashboard">
+    {label:"Minhas receitas",value:money.format(incomes),note:"Somente minhas entradas",icon:"💰",className:"positive"},
+    {label:"Meus gastos",value:money.format(personalExpenses),note:"Despesas pessoais pagas",icon:"🔒",className:""},
+    {label:"Nossos gastos compartilhados",value:money.format(sharedExpenses),note:"Total das despesas compartilhadas",icon:"💛",className:""},
+    {label:"Saldo pessoal",value:money.format(balance),note:"Minha receita menos minha parte dos gastos",icon:"🐷",className:""}
+  ];  return <main className="dashboard">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">N</div><div className="brand-name">nosso <span>dinheiro</span></div></div>
       <div className="nav-label">MENU PRINCIPAL</div>
