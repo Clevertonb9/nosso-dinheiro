@@ -92,6 +92,6 @@ export default async function Home() {
       </div>
     </section>
 
-  <MobileNav active=home/>
+  <MobileNav active="home"/>
   </main>;
 }
