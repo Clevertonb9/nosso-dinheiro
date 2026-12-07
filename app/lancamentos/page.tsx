@@ -38,6 +38,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
     .select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id,category_id,recurring_expense_id,recurring_income_id")
     .eq("couple_id",membership.couple_id);
   if (fixedKind) rowsQuery = rowsQuery.eq("kind",fixedKind);
+  if (params.modo === "avulso") rowsQuery = rowsQuery.is("recurring_expense_id",null);
   if (scopeMode) rowsQuery = rowsQuery.eq("kind","expense");
   if (params.scope === "personal") rowsQuery = rowsQuery.eq("visibility","private").eq("owner_user_id",user.id);
   if (params.scope === "shared") rowsQuery = rowsQuery.eq("visibility","shared");
