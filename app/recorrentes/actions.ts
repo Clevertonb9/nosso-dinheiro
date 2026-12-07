@@ -28,11 +28,49 @@ export async function saveRecurringExpense(formData: FormData) {
   if (!membership) redirect("/casal");
 
   const values = { description, amount, due_day: dueDay, visibility, status, notes: notes || null };
-  const result = id
-    ? await supabase.from("recurring_expenses").update(values).eq("id", id).eq("owner_user_id", user.id)
-    : await supabase.from("recurring_expenses").insert({ ...values, couple_id: membership.couple_id, owner_user_id: user.id });
+  if (id) {
+    const { error } = await supabase.from("recurring_expenses")
+      .update(values).eq("id", id).eq("owner_user_id", user.id);
+    if (error) redirect("/recorrentes?error=nao-salvou");
 
-  if (result.error) redirect("/recorrentes?error=nao-salvou");
+    // Keep the linked upcoming transaction in sync while it is still pending.
+    await supabase.from("financial_transactions").update({
+      description,
+      amount,
+      visibility,
+      notes: notes || `Despesa recorrente · vence todo dia ${dueDay}`,
+    }).eq("recurring_expense_id", id).eq("couple_id", membership.couple_id).eq("status", "pending");
+  } else {
+    const { data: recurring, error: recurringError } = await supabase.from("recurring_expenses")
+      .insert({ ...values, couple_id: membership.couple_id, owner_user_id: user.id })
+      .select("id").single();
+
+    if (recurringError || !recurring) redirect("/recorrentes?error=nao-salvou");
+
+    const occurredOn = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+    }).format(new Date());
+
+    const { error: transactionError } = await supabase.from("financial_transactions").insert({
+      couple_id: membership.couple_id,
+      owner_user_id: user.id,
+      recurring_expense_id: recurring.id,
+      kind: "expense",
+      description,
+      amount,
+      occurred_on: occurredOn,
+      status: "pending",
+      visibility,
+      notes: notes || `Despesa recorrente · vence todo dia ${dueDay}`,
+    });
+
+    if (transactionError) {
+      await supabase.from("recurring_expenses").delete()
+        .eq("id", recurring.id).eq("owner_user_id", user.id);
+      redirect("/recorrentes?error=nao-salvou");
+    }
+  }
+
   redirect("/recorrentes?saved=1");
 }
 
