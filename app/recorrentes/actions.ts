@@ -23,8 +23,8 @@ export async function saveRecurringExpense(formData: FormData) {
 
   if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
       !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31 ||
-      !["weekly", "monthly", "yearly"].includes(frequency) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn) ||
-      (endsOn !== null && !/^\\d{4}-\\d{2}-\\d{2}$/.test(endsOn)) ||
+      !["weekly", "monthly", "yearly"].includes(frequency) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) ||
+      (endsOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(endsOn)) ||
       (maxOccurrences !== null && (!Number.isInteger(maxOccurrences) || maxOccurrences < 1)) ||
       !["shared", "private"].includes(visibility) ||
       !["active", "paused", "cancelled"].includes(status)) {
@@ -124,7 +124,7 @@ export async function saveRecurringIncome(formData: FormData) {
   const startsOn = String(formData.get("starts_on") ?? new Date().toISOString().slice(0,10));
   if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
       !Number.isInteger(paymentDay) || paymentDay < 1 || paymentDay > 31 ||
-      !["weekly","monthly","yearly"].includes(frequency) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn)) {
+      !["weekly","monthly","yearly"].includes(frequency) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn)) {
     redirect("/recorrentes?tab=receitas&error=dados-invalidos");
   }
   const supabase = await createClient();
