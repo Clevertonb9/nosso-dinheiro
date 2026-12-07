@@ -12,12 +12,21 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
 
+  const { data: rows } = await supabase.from("financial_transactions")
+    .select("id,kind,description,amount,occurred_on,status,visibility,notes")
+    .eq("couple_id", membership.couple_id)
+    .not("recurring_expense_id", "is", null)
+    .order("occurred_on", { ascending: false })
+    .limit(50);
+
+  const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
   return <main className="transactions-page"><section className="transactions-wrap">
     <a className="auth-brand" href="/"><span className="brand-mark">N</span> nosso <b>dinheiro</b></a>
     <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO FINANCEIRA</div><h1>Despesas recorrentes</h1><p>Cadastre contas que se repetem todos os meses.</p></div><a className="transactions-back" href="/lancamentos">← Lançamentos</a></div>
     {params.error && <div className="auth-alert error">{params.error === "dados-invalidos" ? "Confira os campos informados." : "Não foi possível salvar. Tente novamente."}</div>}
     {params.saved && <div className="auth-alert success">Despesa recorrente salva com sucesso.</div>}
-    <div className="transactions-layout" style={{ gridTemplateColumns: "1fr" }}>
+    <div className="transactions-layout">
       <section className="couple-box"><div className="couple-box-label">NOVA DESPESA</div><h2>Adicionar recorrência</h2>
         <form action={saveRecurringExpense} className="auth-form transaction-form">
           <label htmlFor="new-description">Descrição</label><input id="new-description" name="description" placeholder="Ex.: Aluguel, internet, academia" maxLength={160} required />
@@ -28,6 +37,19 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
           <input type="hidden" name="status" value="active" />
           <button className="auth-submit" type="submit">Salvar recorrência <span>→</span></button>
         </form>
+      </section>
+      <section className="couple-box transactions-list-box">
+        <div className="couple-box-label">HISTÓRICO RECENTE</div><h2>Movimentações</h2>
+        {!rows?.length ? <p className="empty-transactions">Ainda não existem despesas recorrentes no histórico. Cadastre a primeira ao lado.</p> :
+          <div className="real-transactions">{rows.map((item) => <article className="real-transaction" key={item.id}>
+            <div className="real-transaction-icon expense">↘</div>
+            <div className="real-transaction-info">
+              <strong>{item.description}</strong>
+              <span>{new Date(item.occurred_on + "T12:00:00").toLocaleDateString("pt-BR")} · {item.visibility === "private" ? "Privado" : "Compartilhado"} · {item.status === "paid" ? "Concluído" : "Pendente"}</span>
+              {item.notes && <small>{item.notes}</small>}
+            </div>
+            <strong className="real-transaction-value expense">− {money.format(Number(item.amount))}</strong>
+          </article>)}</div>}
       </section>
     </div>
   </section></main>;
