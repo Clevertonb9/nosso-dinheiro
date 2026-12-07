@@ -70,7 +70,7 @@ export default async function RecurringPage({searchParams}:Props) {
           <label>Categoria</label><select name="category_id" required defaultValue={incomeCategories?.find(cat=>cat.name.toLocaleLowerCase("pt-BR")==="salário"||cat.name.toLocaleLowerCase("pt-BR")==="salario")?.id??""}><option value="" disabled>Escolha uma categoria</option>{(incomeCategories??[]).map(cat=><option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>)}</select><a className="card-link" href="/categorias">+ Criar ou gerenciar categorias</a>
           <label>Dia do pagamento</label><input name="payment_day" type="number" min="1" max="31" defaultValue="5" required/>
           <label>Frequência</label><select name="frequency" defaultValue="monthly"><option value="weekly">Semanal</option><option value="monthly">Mensal</option><option value="yearly">Anual</option></select>
-          <label>Começa em</label><input name="starts_on" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/>
+          <label>Começa em</label><input name="starts_on" type="date" defaultValue={today} required/>
           <label>Até quando (opcional)</label><input name="ends_on" type="date"/>
           <label>Limite de recebimentos (opcional)</label><input name="max_occurrences" type="number" min="1" placeholder="Sem limite"/>
           <button className="auth-submit" type="submit">Salvar receita recorrente 💛</button>
@@ -83,6 +83,9 @@ export default async function RecurringPage({searchParams}:Props) {
         </article>)}
       </section>
     </div>}
+    <section className="couple-box recurring-history"><div className="couple-box-label">HISTÓRICO RECENTE</div><h2>{tab==="despesas"?"Movimentações recorrentes":"Receitas recorrentes recebidas"}</h2>
+      {!historyRows.length?<p className="empty-transactions">Nenhuma movimentação recorrente registrada ainda.</p>:historyRows.map(item=><article className="real-transaction" key={item.id}><div className={"real-transaction-icon "+(item.kind==="income"?"income":"expense")}>{item.kind==="income"?"↗":"↘"}</div><div className="real-transaction-info"><strong>{item.description}</strong><span>{new Date(item.occurred_on+"T12:00:00").toLocaleDateString("pt-BR")} · {item.status==="paid"?(item.kind==="income"?"Recebido":"Pago"):"Pendente"}</span></div><strong>{money.format(Number(item.amount))}</strong></article>)}
+    </section>
   </section><MobileNav active="recurring"/>
   </main>;
 }
