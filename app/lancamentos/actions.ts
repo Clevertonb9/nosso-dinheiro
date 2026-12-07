@@ -39,7 +39,7 @@ export async function createTransaction(formData: FormData) {
 
   const { data: members } = await supabase.from("couple_memberships")
     .select("user_id,joined_at").eq("couple_id", membership.couple_id)
-    .order("joined_at", { ascending: true });
+    .order("joined_at", { ascending: true }).order("user_id", { ascending: true });
 
   if (kind === "expense" && visibility === "shared" && (!members || members.length !== 2)) {
     redirect("/lancamentos?error=casal-incompleto");
