@@ -36,7 +36,7 @@ export default async function TransactionsPage({searchParams}:Props) {
       <div className="transactions-layout">
         <section className="couple-box">
           <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : "NOVO REGISTRO"}</div><h2>{salaryMode ? "Adicionar meu salário" : "Adicionar lançamento"}</h2>
-          {salaryMode && <p>Este valor fica visível somente para você e não aparece para a outra pessoa no espaço compartilhado.</p>}
+          {salaryMode && <><p>Este valor fica visível somente para você e não aparece para a outra pessoa no espaço compartilhado.</p><input type="hidden" name="salary_mode" value="1" /></>}
           <form action={createTransaction} className="auth-form transaction-form">
             {salaryMode ? <input type="hidden" name="kind" value="income" /> : <><label htmlFor="kind">Tipo</label><select id="kind" name="kind" required defaultValue={initialKind}><option value="expense">Despesa</option><option value="income">Receita</option></select></>}
             <label htmlFor="description">Descrição</label>
