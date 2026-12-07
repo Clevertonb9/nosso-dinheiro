@@ -16,7 +16,7 @@ export default async function ChartsPage({searchParams}:Props){
  const [localYear,localMonth]=today.split("-").map(Number);
  const period=params.period??"month";
  const start=period==="year"?`${localYear}-01-01`:period==="3months"?new Date(Date.UTC(localYear,localMonth-1-2,1)).toISOString().slice(0,10):period==="6months"?new Date(Date.UTC(localYear,localMonth-1-5,1)).toISOString().slice(0,10):`${localYear}-${String(localMonth).padStart(2,"0")}-01`;
- let query=supabase.from("financial_transactions").select("id,kind,amount,status,visibility,owner_user_id,occurred_on,category_id").eq("couple_id",membership.couple_id).gte("occurred_on",start.toISOString().slice(0,10)).lte("occurred_on",today);
+ let query=supabase.from("financial_transactions").select("id,kind,amount,status,visibility,owner_user_id,occurred_on,category_id").eq("couple_id",membership.couple_id).gte("occurred_on",start).lte("occurred_on",today);
  if(params.kind==="personal") query=query.eq("visibility","private").eq("owner_user_id",user.id);
  if(params.kind==="shared") query=query.eq("visibility","shared");
  const {data:rows}=await query;
