@@ -1,3 +1,4 @@
+import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createTransaction, deleteTransaction, markTransactionPaid } from "./actions";
@@ -109,5 +110,6 @@ export default async function TransactionsPage({ searchParams }: Props) {
           </div>
         </article>)}</div>}
     </section>
-  </div></main>;
+  </div><MobileNav active={params.scope === "personal" ? "personal" : params.scope === "shared" ? "shared" : fixedKind === "income" ? "income" : "add"}/>
+  </main>;
 }
