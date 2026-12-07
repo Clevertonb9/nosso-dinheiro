@@ -55,7 +55,7 @@ export async function createTransaction(formData: FormData) {
     couple_id: membership.couple_id,
     owner_user_id: user.id,
     category_id: categoryId,
-    kind, description, amount, occurred_on, status, visibility,
+    kind, description, amount, occurred_on: occurredOn, status, visibility,
     notes: notes || (salaryMode ? "Renda individual" : null),
     paid_at: status === "paid" ? new Date().toISOString() : null,
   }).select("id").single();
