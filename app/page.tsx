@@ -1,3 +1,4 @@
+import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -90,6 +91,7 @@ export default async function Home() {
         </div>
       </div>
     </section>
-    <nav className="mobile-nav"><a href="/"><span>⌂</span>Início</a><a href="/lancamentos"><span>⇄</span>Lançamentos</a><a href="/casal"><span>♡</span>Casal</a></nav>
+
+  <MobileNav active=home/>
   </main>;
 }
