@@ -198,3 +198,10 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
 .chart-month-row{display:grid;grid-template-columns:52px minmax(40px,1fr) minmax(40px,1fr) 145px;gap:10px;align-items:center;padding:9px 0;font-size:11px}
 .chart-month-row>div:first-of-type i{background:#6CB4EE}.chart-month-row>div:nth-of-type(2) i{background:#FF9FB2}
 @media(max-width:650px){.chart-month-row{grid-template-columns:38px minmax(30px,1fr) minmax(30px,1fr);}.chart-month-row small{grid-column:2/-1}.chart-category-row{grid-template-columns:100px minmax(40px,1fr) auto}}
+
+
+.avatar-picker{display:grid;gap:10px}
+.avatar-picker input[type="search"]{width:100%;min-height:44px;padding:10px 13px;border:1.5px solid #eee5c7;border-radius:13px;background:#fffef8;color:#2b2b2b}
+.avatar-picker .profile-avatar-preview{margin:4px auto 10px}
+.profile-animal-grid label span{position:relative}
+.profile-animal-grid label input:checked+span:after{content:"✓";position:absolute;right:3px;top:1px;font-size:10px;color:#8c6b00;font-weight:900}
