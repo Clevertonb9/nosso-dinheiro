@@ -67,8 +67,8 @@ export default async function SettlementsPage({ searchParams }: Props) {
           {t.paid.length > 0 && <div className="settlement-payments">{t.paid.map((p) => <div key={p.id}><span>{name(p.payer_user_id)} → {name(p.payee_user_id)} · {money.format(Number(p.amount))}</span><form action={undoSettlementPayment}><input type="hidden" name="payment_id" value={p.id}/><button className="launch-action-button delete-launch">Desfazer</button></form></div>)}</div>}
           {t.status !== "settled" && <form action={registerSettlementPayment} className="settlement-payment-form">
             <input type="hidden" name="transaction_id" value={t.id}/>
-            <label>Quem pagou <select name="payer_user_id" required>{parts.map(({id})=><option key={id} value={id}>{name(id)}</option>)}</select></label>
-            <label>Pagou para <select name="payee_user_id" required>{parts.filter(({id})=>id!==parts[0]?.id).map(({id})=><option key={id} value={id}>{name(id)}</option>)}</select></label>
+            <input type="hidden" name="payer_user_id" value={user.id}/>
+            <label>Você pagou para <select name="payee_user_id" required>{parts.filter(({id})=>id!==user.id).map(({id})=><option key={id} value={id}>{name(id)}</option>)}</select></label>
             <label>Valor confirmado (R$) <input name="amount" type="number" min="0.01" step="0.01" required/></label>
             <button className="auth-submit" type="submit">Confirmar pagamento</button>
           </form>}
