@@ -168,9 +168,14 @@ export async function saveRecurringIncome(formData: FormData) {
   const paymentDay = Number(formData.get("payment_day"));
   const frequency = String(formData.get("frequency") ?? "monthly");
   const startsOn = String(formData.get("starts_on") ?? new Date().toISOString().slice(0,10));
+  const endsOn = String(formData.get("ends_on") ?? "").trim() || null;
+  const maxOccurrencesRaw = String(formData.get("max_occurrences") ?? "").trim();
+  const maxOccurrences = maxOccurrencesRaw ? Number(maxOccurrencesRaw) : null;
   if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
       !Number.isInteger(paymentDay) || paymentDay < 1 || paymentDay > 31 ||
-      !["weekly","monthly","yearly"].includes(frequency) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn)) {
+      !["weekly","monthly","yearly"].includes(frequency) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) ||
+      (endsOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(endsOn)) ||
+      (maxOccurrences !== null && (!Number.isInteger(maxOccurrences) || maxOccurrences < 1))) {
     redirect("/recorrentes?tab=receitas&error=dados-invalidos");
   }
   const supabase = await createClient();
@@ -178,11 +183,23 @@ export async function saveRecurringIncome(formData: FormData) {
   if (!user) redirect("/login");
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
   if (!membership) redirect("/casal");
-  const { error } = await supabase.from("recurring_incomes").insert({
+  const firstDueDate=initialDueDate(startsOn,paymentDay,frequency);
+  if(endsOn&&endsOn<firstDueDate) redirect("/recorrentes?tab=receitas&error=dados-invalidos");
+  const {data:recurring,error}=await supabase.from("recurring_incomes").insert({
     couple_id:membership.couple_id, owner_user_id:user.id, description, amount,
-    payment_day:paymentDay, frequency, starts_on:startsOn, status:"active"
+    payment_day:paymentDay, frequency, starts_on:startsOn, ends_on:endsOn,
+    max_occurrences:maxOccurrences, status:"active"
+  }).select("id").single();
+  if(error||!recurring) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  const {error:transactionError}=await supabase.from("financial_transactions").insert({
+    couple_id:membership.couple_id, owner_user_id:user.id, recurring_income_id:recurring.id,
+    kind:"income", description, amount, occurred_on:firstDueDate, status:"pending",
+    visibility:"private", notes:"Receita recorrente individual"
   });
-  if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  if(transactionError){
+    await supabase.from("recurring_incomes").delete().eq("id",recurring.id).eq("owner_user_id",user.id);
+    redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  }
   redirect("/recorrentes?tab=receitas&saved=1");
 }
 
@@ -225,4 +242,16 @@ export async function deleteRecurringIncome(formData: FormData) {
   const { error } = await supabase.from("recurring_incomes").delete().eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
   if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
   redirect("/recorrentes?tab=receitas&deleted=1");
+}
+
+
+export async function markRecurringIncomeReceived(formData: FormData) {
+  const id=String(formData.get("id")??"").trim();
+  if(!id) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) redirect("/login");
+  const {data,error}=await supabase.rpc("mark_recurring_income_received",{p_recurring_income_id:id});
+  if(error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  redirect(data?"/recorrentes?tab=receitas&received=1":"/recorrentes?tab=receitas&alreadyReceived=1");
 }
