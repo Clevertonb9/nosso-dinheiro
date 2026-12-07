@@ -61,7 +61,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const [{data:rowCategories},{data:rowShares},{data:allCategories}]=await Promise.all([
     categoryIds.length?supabase.from("categories").select("id,name,icon").in("id",categoryIds):Promise.resolve({data:[]}),
     sharedRowIds.length?supabase.from("expense_shares").select("transaction_id,member_user_id,planned_amount").in("transaction_id",sharedRowIds):Promise.resolve({data:[]}),
-    supabase.from("categories").select("id,name,icon,kind").eq("couple_id",membership.couple_id).eq("is_active",true).order("name")
+    supabase.from("categories").select("id,name,icon,kind,is_active").eq("couple_id",membership.couple_id).order("name")
   ]);
 
   const title = upcomingMode ? "Próximas contas a vencer" : params.scope === "personal" ? "Meus gastos 🔒" : params.scope === "shared" ? "Nosso 💛" : salaryMode ? "Meu salário" : fixedKind === "income" ? "Receitas" : fixedKind === "expense" ? "Despesa avulsa" : "Lançamentos";
@@ -138,7 +138,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
               <label>Descrição<input name="description" maxLength={160} defaultValue={item.description} required/></label>
               <label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" defaultValue={Number(item.amount).toFixed(2)} required/></label>
               <label>Data<input name="occurred_on" type="date" defaultValue={item.occurred_on} required/></label>
-              <label>Categoria<select name="category_id" defaultValue={item.category_id??""}><option value="">Sem categoria</option>{(allCategories??[]).filter(cat=>cat.kind===item.kind||cat.kind==="both").map(cat=><option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>)}</select></label>
+              <label>Categoria<select name="category_id" defaultValue={item.category_id??""}><option value="">Sem categoria</option>{(allCategories??[]).filter(cat=>(cat.kind===item.kind||cat.kind==="both")&&(cat.is_active||cat.id===item.category_id)).map(cat=><option key={cat.id} value={cat.id}>{cat.icon} {cat.name}{cat.is_active?"":" · Arquivada"}</option>)}</select></label>
               <label>Status<select name="status" defaultValue={item.status}><option value="paid">{item.kind==="income"?"Recebido":"Pago"}</option><option value="pending">Pendente</option></select></label>
               {item.kind==="expense"&&item.visibility==="shared"&&<div className="launch-split-grid">
                 <label>{memberNames[0]??"Pessoa 1"} (R$)<input name="share_one" type="number" min="0" step="0.01" defaultValue={Number((rowShares??[]).find(part=>part.transaction_id===item.id&&part.member_user_id===memberIds[0])?.planned_amount??0).toFixed(2)}/></label>
