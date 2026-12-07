@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: Props) {
           <button type="submit" className="auth-submit">Entrar na minha conta <span>→</span></button>
         </form>
         <div className="auth-divider"><span>ou crie seu acesso</span></div>
-        <form action={signUp} className="auth-form signup-form">
+        <form id="signup" action={signUp} className="auth-form signup-form">
           <label htmlFor="new-email">E-mail para cadastro</label>
           <input id="new-email" name="email" type="email" placeholder="voce@email.com" autoComplete="email" required />
           <label htmlFor="new-password">Crie uma senha</label>
