@@ -1,11 +1,11 @@
 import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createTransaction, deleteTransaction, markTransactionPaid } from "./actions";
+import { createTransaction, deleteTransaction, editTransaction, markTransactionPaid } from "./actions";
 import { saveCategory } from "@/app/categorias/actions";
 import SharedExpenseSplit from "./shared-expense-split";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string; scope?: string; proximos?: string; savedCategory?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string; scope?: string; proximos?: string; savedCategory?: string; edited?: string }> };
 const errors: Record<string, string> = {
   "dados-invalidos": "Confira os campos e a divisão: a soma das partes precisa ser igual ao total.",
   "casal-incompleto": "Vincule a segunda pessoa antes de criar uma despesa compartilhada.",
@@ -35,7 +35,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const [year,month,day] = today.split("-").map(Number);
   const nextWeek = new Date(Date.UTC(year,month-1,day+7)).toISOString().slice(0,10);
   let rowsQuery = supabase.from("financial_transactions")
-    .select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id,category_id")
+    .select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id,category_id,recurring_expense_id,recurring_income_id")
     .eq("couple_id",membership.couple_id);
   if (fixedKind) rowsQuery = rowsQuery.eq("kind",fixedKind);
   if (scopeMode) rowsQuery = rowsQuery.eq("kind","expense");
@@ -58,9 +58,10 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const memberNames = memberIds.map((id, index) => memberProfiles?.find((profile) => profile.id === id)?.display_name || `Pessoa ${index + 1}`);
   const categoryIds=[...new Set((rows??[]).map(item=>item.category_id).filter(Boolean))] as string[];
   const sharedRowIds=(rows??[]).filter(item=>item.kind==="expense"&&item.visibility==="shared").map(item=>item.id);
-  const [{data:rowCategories},{data:rowShares}]=await Promise.all([
+  const [{data:rowCategories},{data:rowShares},{data:allCategories}]=await Promise.all([
     categoryIds.length?supabase.from("categories").select("id,name,icon").in("id",categoryIds):Promise.resolve({data:[]}),
-    sharedRowIds.length?supabase.from("expense_shares").select("transaction_id,member_user_id,planned_amount").in("transaction_id",sharedRowIds):Promise.resolve({data:[]})
+    sharedRowIds.length?supabase.from("expense_shares").select("transaction_id,member_user_id,planned_amount").in("transaction_id",sharedRowIds):Promise.resolve({data:[]}),
+    supabase.from("categories").select("id,name,icon,kind").eq("couple_id",membership.couple_id).eq("is_active",true).order("name")
   ]);
 
   const title = upcomingMode ? "Próximas contas a vencer" : params.scope === "personal" ? "Meus gastos 🔒" : params.scope === "shared" ? "Nosso 💛" : salaryMode ? "Meu salário" : fixedKind === "income" ? "Receitas" : fixedKind === "expense" ? "Despesa avulsa" : "Lançamentos";
@@ -77,7 +78,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
     {params.error && <div className="auth-alert error">{errors[params.error] ?? "Ocorreu um erro."}</div>}
     {params.saved && <div className="auth-alert success">Lançamento salvo com sucesso.</div>}
     {params.deleted && <div className="auth-alert success">Lançamento excluído com sucesso.</div>}
-    {params.paid && <div className="auth-alert success">Despesa marcada como paga. O saldo e o gráfico foram atualizados.</div>}{params.savedCategory && <div className="auth-alert success">Categoria criada e adicionada às opções deste lançamento. 💛</div>}
+    {params.paid && <div className="auth-alert success">Despesa marcada como paga. O saldo e o gráfico foram atualizados.</div>}{params.savedCategory && <div className="auth-alert success">Categoria criada e adicionada às opções deste lançamento. 💛</div>}{params.edited && <div className="auth-alert success">Lançamento atualizado. 💛</div>}
 
     {chooserMode ? <section className="launch-options-section">
       <div className="section-heading"><span className="couple-box-label">NOVO REGISTRO</span><h2>O que deseja adicionar?</h2><p>Escolha uma opção para abrir o formulário correspondente.</p></div>
@@ -131,6 +132,20 @@ export default async function TransactionsPage({ searchParams }: Props) {
           {item.notes && <small>{item.notes}</small>}</div>
           <div className="launch-history-amount"><strong className={item.kind === "income" ? "income" : "expense"}>{item.kind === "income" ? "+" : "−"} {money.format(Number(item.amount))}</strong><span className={"launch-status " + (item.status === "paid" ? "is-paid" : "is-pending")}>{item.status === "paid" ? (item.kind === "income" ? "Recebido" : "Pago") : "Pendente"}</span></div>
           <div className="launch-history-actions">
+            {item.owner_user_id===user.id&&!item.recurring_expense_id&&!item.recurring_income_id&&<details className="transaction-edit"><summary>Editar</summary><form action={editTransaction} className="transaction-edit-form">
+              <input type="hidden" name="id" value={item.id}/>
+              <input type="hidden" name="return_to" value={upcomingMode?"/lancamentos?proximos=7":params.scope?"/lancamentos?scope="+params.scope:fixedKind==="income"?"/lancamentos?tipo=receita":"/lancamentos"}/>
+              <label>Descrição<input name="description" maxLength={160} defaultValue={item.description} required/></label>
+              <label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" defaultValue={Number(item.amount).toFixed(2)} required/></label>
+              <label>Data<input name="occurred_on" type="date" defaultValue={item.occurred_on} required/></label>
+              <label>Categoria<select name="category_id" defaultValue={item.category_id??""}><option value="">Sem categoria</option>{(allCategories??[]).filter(cat=>cat.kind===item.kind||cat.kind==="both").map(cat=><option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>)}</select></label>
+              <label>Status<select name="status" defaultValue={item.status}><option value="paid">{item.kind==="income"?"Recebido":"Pago"}</option><option value="pending">Pendente</option></select></label>
+              {item.kind==="expense"&&item.visibility==="shared"&&<div className="launch-split-grid">
+                <label>{memberNames[0]??"Pessoa 1"} (R$)<input name="share_one" type="number" min="0" step="0.01" defaultValue={Number((rowShares??[]).find(part=>part.transaction_id===item.id&&part.member_user_id===memberIds[0])?.planned_amount??0).toFixed(2)}/></label>
+                <label>{memberNames[1]??"Pessoa 2"} (R$)<input name="share_two" type="number" min="0" step="0.01" defaultValue={Number((rowShares??[]).find(part=>part.transaction_id===item.id&&part.member_user_id===memberIds[1])?.planned_amount??0).toFixed(2)}/></label>
+              </div>}
+              <button className="launch-action-button mark-paid" type="submit">Salvar alterações</button>
+            </form></details>}
             {item.kind === "expense" && item.status === "pending" && <form action={markTransactionPaid}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button mark-paid" type="submit">Marcar como paga</button></form>}
             <form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button delete-launch" type="submit">Excluir</button></form>
           </div>
