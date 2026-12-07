@@ -73,6 +73,6 @@ export default async function RecurringPage({searchParams}:Props) {
         </article>)}
       </section>
     </div>}
-  </section><MobileNav active=recurring/>
+  </section><MobileNav active="recurring"/>
   </main>;
 }
