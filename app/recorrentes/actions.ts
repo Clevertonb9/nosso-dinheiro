@@ -1,0 +1,37 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export async function saveRecurringExpense(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const description = String(formData.get("description") ?? "").trim();
+  const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
+  const dueDay = Number(formData.get("due_day"));
+  const visibility = String(formData.get("visibility") ?? "shared");
+  const status = String(formData.get("status") ?? "active");
+  const notes = String(formData.get("notes") ?? "").trim();
+  const id = String(formData.get("id") ?? "").trim();
+
+  if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
+      !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31 ||
+      !["shared", "private"].includes(visibility) ||
+      !["active", "paused", "cancelled"].includes(status)) {
+    redirect("/recorrentes?error=dados-invalidos");
+  }
+
+  const { data: membership } = await supabase.from("couple_memberships")
+    .select("couple_id").eq("user_id", user.id).maybeSingle();
+  if (!membership) redirect("/casal");
+
+  const values = { description, amount, due_day: dueDay, visibility, status, notes: notes || null };
+  const result = id
+    ? await supabase.from("recurring_expenses").update(values).eq("id", id).eq("owner_user_id", user.id)
+    : await supabase.from("recurring_expenses").insert({ ...values, couple_id: membership.couple_id, owner_user_id: user.id });
+
+  if (result.error) redirect("/recorrentes?error=nao-salvou");
+  redirect("/recorrentes?saved=1");
+}
