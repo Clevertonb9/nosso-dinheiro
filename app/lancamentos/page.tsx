@@ -51,8 +51,8 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const { data: memberProfiles } = memberIds.length ? await supabase.from("profiles").select("id,display_name").in("id", memberIds) : { data: [] };
   const memberNames = memberIds.map((id, index) => memberProfiles?.find((profile) => profile.id === id)?.display_name || `Pessoa ${index + 1}`);
 
-  const title = salaryMode ? "Meu salário" : fixedKind === "income" ? "Nova receita" : fixedKind === "expense" ? "Despesa avulsa" : "Lançamentos";
-  const subtitle = salaryMode ? "Registre sua renda individual com privacidade." : fixedKind === "income" ? "Registre um valor que entrou ou vai entrar." : fixedKind === "expense" ? "Registre um gasto único, sem repetição mensal." : "Organize as entradas e saídas do dinheiro do casal.";
+  const title = upcomingMode ? "Próximas contas a vencer" : params.scope === "personal" ? "Meus gastos 🔒" : params.scope === "shared" ? "Nosso 💛" : salaryMode ? "Meu salário" : fixedKind === "income" ? "Receitas" : fixedKind === "expense" ? "Despesa avulsa" : "Lançamentos";
+  const subtitle = upcomingMode ? "Despesas pendentes com vencimento entre hoje e os próximos sete dias." : params.scope === "personal" ? "Somente suas despesas pessoais. Os gastos pessoais do parceiro não aparecem." : params.scope === "shared" ? "Despesas que pertencem aos dois e podem ser vistas por ambos." : salaryMode ? "Registre sua renda individual com privacidade." : fixedKind === "income" ? "Suas receitas individuais, visíveis somente para você." : fixedKind === "expense" ? "Registre um gasto único, sem repetição mensal." : "Organize as entradas e saídas do dinheiro do casal.";
 
   return <main className="transactions-page"><div className="transactions-wrap">
     <header className="transactions-topbar">
