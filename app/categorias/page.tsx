@@ -1,3 +1,4 @@
+import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { saveCategory, deleteCategory } from "./actions";
@@ -31,5 +32,6 @@ export default async function CategoriesPage({searchParams}:Props) {
       <details className="category-edit"><summary>Editar</summary><form action={saveCategory}><input type="hidden" name="id" value={c.id}/><input name="name" defaultValue={c.name} maxLength={60} required/><select name="kind" defaultValue={c.kind}><option value="expense">Despesa</option><option value="income">Receita</option><option value="both">Ambos</option></select><select name="icon" defaultValue={c.icon}>{emojis.map(e=><option key={e}>{e}</option>)}</select><select name="color" defaultValue={c.color}>{colors.map(color=><option key={color} value={color}>{color}</option>)}</select><button className="launch-action-button">Salvar</button></form></details>
       <form action={deleteCategory}><input type="hidden" name="id" value={c.id}/><button className="launch-action-button delete-launch">Excluir</button></form>
     </div></article>)}</div></section>
-  </section></main>;
+  </section><MobileNav active=categories/>
+  </main>;
 }
