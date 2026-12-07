@@ -4,7 +4,9 @@ import { createTransaction, deleteTransaction, markTransactionPaid } from "./act
 
 type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string }> };
 const errors: Record<string, string> = {
-  "dados-invalidos": "Confira os campos. O valor deve ser maior que zero.",
+  "dados-invalidos": "Confira os campos e a divisão: a soma das partes precisa ser igual ao total.",
+  "casal-incompleto": "Vincule a segunda pessoa antes de criar uma despesa compartilhada.",
+  "categoria-invalida": "Escolha uma categoria válida para este tipo de lançamento.",
   "nao-foi-possivel-salvar": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
   "nao-foi-possivel-excluir": "Não foi possível excluir este lançamento.",
   "nao-foi-possivel-atualizar": "Não foi possível atualizar o pagamento.",
@@ -22,6 +24,13 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
   const { data: rows } = await supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,notes").eq("couple_id", membership.couple_id).order("occurred_on", { ascending: false }).limit(50);
+  const [{ data: categories }, { data: members }] = await Promise.all([
+    supabase.from("categories").select("id,name,kind,icon,color").eq("couple_id", membership.couple_id).in("kind", [fixedKind ?? "expense", "both"]).order("name"),
+    supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", { ascending: true }),
+  ]);
+  const memberIds = (members ?? []).map((m) => m.user_id);
+  const { data: memberProfiles } = memberIds.length ? await supabase.from("profiles").select("id,display_name").in("id", memberIds) : { data: [] };
+  const memberNames = memberIds.map((id, index) => memberProfiles?.find((profile) => profile.id === id)?.display_name || `Pessoa ${index + 1}`);
 
   const title = salaryMode ? "Meu salário" : fixedKind === "income" ? "Nova receita" : fixedKind === "expense" ? "Despesa avulsa" : "Lançamentos";
   const subtitle = salaryMode ? "Registre sua renda individual com privacidade." : fixedKind === "income" ? "Registre um valor que entrou ou vai entrar." : fixedKind === "expense" ? "Registre um gasto único, sem repetição mensal." : "Organize as entradas e saídas do dinheiro do casal.";
@@ -56,8 +65,11 @@ export default async function TransactionsPage({ searchParams }: Props) {
         <div className="launch-field launch-field-wide"><label htmlFor="description">Descrição</label><input id="description" name="description" placeholder={salaryMode ? "Salário" : fixedKind === "income" ? "Ex.: Renda extra, reembolso..." : "Ex.: Supermercado, farmácia..."} defaultValue={salaryMode ? "Salário" : ""} maxLength={160} required /></div>
         <div className="launch-field"><label htmlFor="amount">Valor (R$)</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required /></div>
         <div className="launch-field"><label htmlFor="occurred_on">Data do lançamento</label><input id="occurred_on" name="occurred_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required /></div>
+        <div className="launch-field"><label htmlFor="category_id">Categoria</label><select id="category_id" name="category_id" defaultValue=""><option value="">Sem categoria</option>{(categories ?? []).map((category) => <option key={category.id} value={category.id}>{category.icon ?? "💛"} {category.name}</option>)}</select></div>
+        {fixedKind === "expense" && !salaryMode && <div className="launch-field"><label htmlFor="visibility">Tipo de despesa</label><select id="visibility" name="visibility" defaultValue="private"><option value="private">Pessoal 🔒</option><option value="shared">Compartilhado 💛</option></select></div>}
+        {fixedKind === "expense" && !salaryMode && <div className="launch-field launch-field-wide"><div className="couple-box-label">DIVISÃO DO GASTO COMPARTILHADO</div><p className="auth-note">Preencha quanto cada pessoa ficará responsável. A soma deve ser igual ao valor total.</p><div className="launch-split-grid"><label>{memberNames[0] ?? "Pessoa 1"} (R$)<input name="share_one" type="number" min="0" step="0.01" placeholder="0,00" /></label><label>{memberNames[1] ?? "Pessoa 2"} (R$)<input name="share_two" type="number" min="0" step="0.01" placeholder="0,00" /></label></div></div>}
         <div className="launch-field"><label htmlFor="status">Situação</label><select id="status" name="status" defaultValue="paid"><option value="paid">{fixedKind === "income" ? "Recebido" : "Pago"}</option><option value="pending">Pendente</option></select></div>
-        {!salaryMode && <div className="launch-field"><label htmlFor="visibility">Quem pode visualizar?</label><select id="visibility" name="visibility" defaultValue="shared"><option value="shared">Compartilhado com o casal</option><option value="private">Somente eu</option></select></div>}
+
         <div className="launch-field launch-field-wide"><label htmlFor="notes">Observações <span>(opcional)</span></label><textarea id="notes" name="notes" rows={3} placeholder="Adicione algum detalhe, se necessário..." /></div>
         <div className="launch-form-footer launch-field-wide"><a className="launch-cancel" href="/lancamentos">Cancelar</a><button className="auth-submit" type="submit">Salvar lançamento <span>→</span></button></div>
       </form>
