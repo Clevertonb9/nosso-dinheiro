@@ -25,7 +25,7 @@ export default async function SettlementsPage({ searchParams }: Props) {
   const ids = (transactions ?? []).map((t) => t.id);
   const [{ data: shares }, { data: payments }, { data: members }, { data: categories }] = await Promise.all([
     ids.length ? supabase.from("expense_shares").select("id,transaction_id,member_user_id,planned_amount").in("transaction_id", ids) : Promise.resolve({data: []}),
-    ids.length ? supabase.from("expense_payments").select("id,transaction_id,payer_user_id,payee_user_id,amount,paid_at").in("transaction_id", ids) : Promise.resolve({data: []}),
+    ids.length ? supabase.from("expense_payments").select("id,transaction_id,payer_user_id,payee_user_id,amount,paid_at,confirmed_by").in("transaction_id", ids) : Promise.resolve({data: []}),
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", {ascending:true}),
     supabase.from("categories").select("id,name,icon").eq("couple_id", membership.couple_id),
   ]);
@@ -64,7 +64,7 @@ export default async function SettlementsPage({ searchParams }: Props) {
             const paid = t.paid.filter((p) => p.payer_user_id === id).reduce((sum,p) => sum + Number(p.amount),0);
             return <div key={id}><b>{name(id)}</b><span>Responsável: {money.format(Number(share!.planned_amount))}</span><span>Pago confirmado: {money.format(paid)}</span><span>Falta pagar: {money.format(Math.max(0,Number(share!.planned_amount)-paid))}</span></div>;
           })}</div>
-          {t.paid.length > 0 && <div className="settlement-payments">{t.paid.map((p) => <div key={p.id}><span>{name(p.payer_user_id)} → {name(p.payee_user_id)} · {money.format(Number(p.amount))}</span><form action={undoSettlementPayment}><input type="hidden" name="payment_id" value={p.id}/><button className="launch-action-button delete-launch">Desfazer</button></form></div>)}</div>}
+          {t.paid.length > 0 && <div className="settlement-payments">{t.paid.map((p) => <div key={p.id}><span>{name(p.payer_user_id)} → {name(p.payee_user_id)} · {money.format(Number(p.amount))}</span>{p.confirmed_by===user.id && <form action={undoSettlementPayment}><input type="hidden" name="payment_id" value={p.id}/><button className="launch-action-button delete-launch">Desfazer</button></form>}</div>)}</div>}
           {t.status !== "settled" && <form action={registerSettlementPayment} className="settlement-payment-form">
             <input type="hidden" name="transaction_id" value={t.id}/>
             <input type="hidden" name="payer_user_id" value={user.id}/>
