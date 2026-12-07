@@ -34,6 +34,7 @@ export async function saveRecurringExpense(formData: FormData) {
   const shareOne = Number(String(formData.get("share_one") ?? "0").replace(",", "."));
   const shareTwo = Number(String(formData.get("share_two") ?? "0").replace(",", "."));
   const notes = String(formData.get("notes") ?? "").trim();
+  const categoryId = String(formData.get("category_id") ?? "").trim() || null;
   const id = String(formData.get("id") ?? "").trim();
 
   if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
@@ -51,6 +52,11 @@ export async function saveRecurringExpense(formData: FormData) {
   if (!membership) redirect("/casal");
   const { data: members } = await supabase.from("couple_memberships")
     .select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", {ascending:true});
+  if (categoryId) {
+    const {data:category}=await supabase.from("categories").select("id,kind")
+      .eq("id",categoryId).eq("couple_id",membership.couple_id).eq("is_active",true).maybeSingle();
+    if(!category||!["expense","both"].includes(category.kind)) redirect("/recorrentes?error=categoria-invalida");
+  }
   if (visibility === "shared" && (!members || members.length !== 2 ||
       !Number.isFinite(shareOne) || !Number.isFinite(shareTwo) || shareOne < 0 || shareTwo < 0 ||
       Math.round((shareOne + shareTwo) * 100) !== Math.round(amount * 100))) {
@@ -59,7 +65,7 @@ export async function saveRecurringExpense(formData: FormData) {
   const firstDueDate = initialDueDate(startsOn, dueDay, frequency);
   if (endsOn && endsOn < firstDueDate) redirect("/recorrentes?error=dados-invalidos");
 
-  const values = { description, amount, due_day: dueDay, frequency, starts_on: startsOn, ends_on: endsOn, max_occurrences: maxOccurrences, visibility, status, notes: notes || null };
+  const values = { description, amount, category_id:categoryId, due_day: dueDay, frequency, starts_on: startsOn, ends_on: endsOn, max_occurrences: maxOccurrences, visibility, status, notes: notes || null };
   if (id) {
     const { error } = await supabase.from("recurring_expenses")
       .update(values).eq("id", id).eq("owner_user_id", user.id);
@@ -69,6 +75,7 @@ export async function saveRecurringExpense(formData: FormData) {
     await supabase.from("financial_transactions").update({
       description,
       amount,
+      category_id:categoryId,
       notes: notes || `Despesa recorrente · vence todo dia ${dueDay}`,
     }).eq("recurring_expense_id", id).eq("couple_id", membership.couple_id).eq("status", "pending");
   } else {
@@ -95,6 +102,7 @@ export async function saveRecurringExpense(formData: FormData) {
       kind: "expense",
       description,
       amount,
+      category_id:categoryId,
       occurred_on: firstDueDate,
       due_date: firstDueDate,
       status: "pending",
@@ -171,6 +179,7 @@ export async function saveRecurringIncome(formData: FormData) {
   const endsOn = String(formData.get("ends_on") ?? "").trim() || null;
   const maxOccurrencesRaw = String(formData.get("max_occurrences") ?? "").trim();
   const maxOccurrences = maxOccurrencesRaw ? Number(maxOccurrencesRaw) : null;
+  const categoryId = String(formData.get("category_id") ?? "").trim() || null;
   if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
       !Number.isInteger(paymentDay) || paymentDay < 1 || paymentDay > 31 ||
       !["weekly","monthly","yearly"].includes(frequency) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) ||
@@ -183,17 +192,22 @@ export async function saveRecurringIncome(formData: FormData) {
   if (!user) redirect("/login");
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
   if (!membership) redirect("/casal");
+  if(categoryId){
+    const {data:category}=await supabase.from("categories").select("id,kind")
+      .eq("id",categoryId).eq("couple_id",membership.couple_id).eq("is_active",true).maybeSingle();
+    if(!category||!["income","both"].includes(category.kind)) redirect("/recorrentes?tab=receitas&error=categoria-invalida");
+  }
   const firstDueDate=initialDueDate(startsOn,paymentDay,frequency);
   if(endsOn&&endsOn<firstDueDate) redirect("/recorrentes?tab=receitas&error=dados-invalidos");
   const {data:recurring,error}=await supabase.from("recurring_incomes").insert({
     couple_id:membership.couple_id, owner_user_id:user.id, description, amount,
-    payment_day:paymentDay, frequency, starts_on:startsOn, ends_on:endsOn,
+    payment_day:paymentDay, category_id:categoryId, frequency, starts_on:startsOn, ends_on:endsOn,
     max_occurrences:maxOccurrences, status:"active"
   }).select("id").single();
   if(error||!recurring) redirect("/recorrentes?tab=receitas&error=nao-salvou");
   const {error:transactionError}=await supabase.from("financial_transactions").insert({
     couple_id:membership.couple_id, owner_user_id:user.id, recurring_income_id:recurring.id,
-    kind:"income", description, amount, occurred_on:firstDueDate, status:"pending",
+    kind:"income", description, amount, category_id:categoryId, occurred_on:firstDueDate, status:"pending",
     visibility:"private", notes:"Receita recorrente individual"
   });
   if(transactionError){
