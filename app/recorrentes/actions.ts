@@ -51,7 +51,7 @@ export async function saveRecurringExpense(formData: FormData) {
     .select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
   const { data: members } = await supabase.from("couple_memberships")
-    .select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", {ascending:true});
+    .select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", {ascending:true}).order("user_id", {ascending:true});
   if (categoryId) {
     const {data:category}=await supabase.from("categories").select("id,kind")
       .eq("id",categoryId).eq("couple_id",membership.couple_id).eq("is_active",true).maybeSingle();
