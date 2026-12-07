@@ -14,7 +14,7 @@ export default async function SettlementsPage({ searchParams }: Props) {
     .eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
 
-  const month = /^\\d{4}-\\d{2}$/.test(params.month ?? "") ? params.month! : new Date().toISOString().slice(0, 7);
+  const month = /^\d{4}-\d{2}$/.test(params.month ?? "") ? params.month! : new Date().toISOString().slice(0, 7);
   const start = month + "-01";
   const endDate = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 0);
   const end = endDate.toISOString().slice(0,10);
