@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { saveRecurringExpense } from "./actions";
+import { saveRecurringExpense, markRecurringExpensePaid } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; paid?: string; alreadyPaid?: string }> };
 
 export default async function RecurringExpensesPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -25,7 +25,7 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
     <a className="auth-brand" href="/"><span className="brand-mark">N</span> nosso <b>dinheiro</b></a>
     <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO FINANCEIRA</div><h1>Despesas recorrentes</h1><p>Cadastre contas que se repetem todos os meses.</p></div><a className="transactions-back" href="/lancamentos">← Lançamentos</a></div>
     {params.error && <div className="auth-alert error">{params.error === "dados-invalidos" ? "Confira os campos informados." : "Não foi possível salvar. Tente novamente."}</div>}
-    {params.saved && <div className="auth-alert success">Despesa recorrente salva com sucesso.</div>}
+    {params.saved && <div className="auth-alert success">Despesa recorrente salva com sucesso.</div>}{params.paid && <div className="auth-alert success">Despesa marcada como paga. O saldo e o gráfico foram atualizados.</div>}{params.alreadyPaid && <div className="auth-alert success">Esta despesa já estava marcada como paga neste mês.</div>}
     <div className="transactions-layout">
       <section className="couple-box"><div className="couple-box-label">NOVA DESPESA</div><h2>Adicionar recorrência</h2>
         <form action={saveRecurringExpense} className="auth-form transaction-form">
@@ -48,7 +48,7 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
               <span>{new Date(item.occurred_on + "T12:00:00").toLocaleDateString("pt-BR")} · {item.visibility === "private" ? "Privado" : "Compartilhado"} · {item.status === "paid" ? "Concluído" : "Pendente"}</span>
               {item.notes && <small>{item.notes}</small>}
             </div>
-            <strong className="real-transaction-value expense">− {money.format(Number(item.amount))}</strong>
+            <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:8}}><strong className="real-transaction-value expense">− {money.format(Number(item.amount))}</strong>{item.status === "pending" && <form action={markRecurringExpensePaid}><input type="hidden" name="id" value={item.id} /><button type="submit" className="transactions-back" style={{cursor:"pointer",border:"1px solid rgba(100,220,160,.35)",color:"#7fe0ad",background:"transparent"}}>Marcar como paga</button></form>}</div>
           </article>)}</div>}
       </section>
     </div>
