@@ -15,7 +15,7 @@ export default async function Home() {
   const nextWeek=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7).toISOString().slice(0,10);
   const [{data:monthRows},{data:recentRows},{count:members}] = await Promise.all([
     supabase.from("financial_transactions").select("kind,amount,status,visibility").eq("couple_id",membership.couple_id).gte("occurred_on",monthStart).lte("occurred_on",now.toISOString().slice(0,10)),
-    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility").eq("couple_id",membership.couple_id).order("occurred_on",{ascending:false}).limit(6),
+    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
     supabase.from("couple_memberships").select("*",{count:"exact",head:true}).eq("couple_id",membership.couple_id)
   ]);
 
@@ -52,7 +52,7 @@ export default async function Home() {
       <div className="grid content-grid">
         <div className="grid">
           <article className="card balance-card"><div className="balance-label">Resultado financeiro do mês</div><div className="balance-value">{money.format(balance)}</div><div className="balance-foot"><span>{balance>=0?"↗":"↘"}</span><span>Considera apenas receitas e despesas pagas</span></div></article>
-          <article className="card"><div className="card-title-row"><div className="card-title">Últimos lançamentos</div><a className="card-link" href="/lancamentos">Ver todos →</a></div>
+          <article className="card"><div className="card-title-row"><div><div className="eyebrow">HISTÓRICO RECENTE</div><div className="card-title">Movimentações</div></div><a className="card-link" href="/lancamentos">Ver todos →</a></div>
             {!recentRows?.length?<p className="dashboard-empty">Nenhum lançamento cadastrado. Comece adicionando uma receita ou despesa.</p>:
               <div className="transactions">{recentRows.map(item=><div className="transaction" key={item.id}><div className="transaction-icon">{item.kind==="income"?"↗":"↘"}</div><div className="transaction-info"><div className="transaction-name">{item.description}</div><div className="transaction-meta">{dateBR(item.occurred_on)} · {item.visibility==="private"?"Pessoal":"Compartilhada"} · {item.status==="paid"?"Concluído":"Pendente"}</div></div><div className={"transaction-amount "+(item.kind==="income"?"positive":"negative")}>{item.kind==="income"?"+":"−"} {money.format(Number(item.amount))}</div></div>)}</div>}
           </article>
