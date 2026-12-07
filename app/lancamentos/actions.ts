@@ -116,6 +116,11 @@ export async function deleteTransaction(formData: FormData) {
   const { data: membership } = await supabase.from("couple_memberships")
     .select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
+  const {data:transaction}=await supabase.from("financial_transactions")
+    .select("id,recurring_expense_id,recurring_income_id")
+    .eq("id",id).eq("couple_id",membership.couple_id).maybeSingle();
+  if(!transaction) redirect("/lancamentos?error=nao-encontrado");
+  if(transaction.recurring_expense_id||transaction.recurring_income_id) redirect("/lancamentos?error=use-configuracoes-recorrentes");
   const { error } = await supabase.from("financial_transactions")
     .delete().eq("id", id).eq("couple_id", membership.couple_id);
   if (error) redirect("/lancamentos?error=nao-foi-possivel-excluir");
