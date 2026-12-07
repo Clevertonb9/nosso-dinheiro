@@ -11,6 +11,11 @@ export async function saveRecurringExpense(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
   const dueDay = Number(formData.get("due_day"));
+  const frequency = String(formData.get("frequency") ?? "monthly");
+  const startsOn = String(formData.get("starts_on") ?? new Date().toISOString().slice(0,10));
+  const endsOn = String(formData.get("ends_on") ?? "").trim() || null;
+  const maxOccurrencesRaw = String(formData.get("max_occurrences") ?? "").trim();
+  const maxOccurrences = maxOccurrencesRaw ? Number(maxOccurrencesRaw) : null;
   const visibility = String(formData.get("visibility") ?? "shared");
   const status = String(formData.get("status") ?? "active");
   const notes = String(formData.get("notes") ?? "").trim();
@@ -18,6 +23,9 @@ export async function saveRecurringExpense(formData: FormData) {
 
   if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
       !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31 ||
+      !["weekly", "monthly", "yearly"].includes(frequency) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn) ||
+      (endsOn !== null && !/^\\d{4}-\\d{2}-\\d{2}$/.test(endsOn)) ||
+      (maxOccurrences !== null && (!Number.isInteger(maxOccurrences) || maxOccurrences < 1)) ||
       !["shared", "private"].includes(visibility) ||
       !["active", "paused", "cancelled"].includes(status)) {
     redirect("/recorrentes?error=dados-invalidos");
@@ -27,7 +35,7 @@ export async function saveRecurringExpense(formData: FormData) {
     .select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
 
-  const values = { description, amount, due_day: dueDay, visibility, status, notes: notes || null };
+  const values = { description, amount, due_day: dueDay, frequency, starts_on: startsOn, ends_on: endsOn, max_occurrences: maxOccurrences, visibility, status, notes: notes || null };
   if (id) {
     const { error } = await supabase.from("recurring_expenses")
       .update(values).eq("id", id).eq("owner_user_id", user.id);
