@@ -88,7 +88,7 @@ export default async function CouplePage({ searchParams }: Props) {
           <div className="couple-box">
             <div className="couple-box-label">JÁ RECEBEU UM CONVITE?</div>
             <h2>Entrar com código</h2>
-            <p>Peça o código de 10 caracteres à pessoa que criou o espaço.</p>
+            <p>Peça o código de 12 caracteres à pessoa que criou o espaço.</p>
             <form action={joinCouple} className="auth-form">
               <label htmlFor="code">Código de convite</label>
               <input id="code" name="code" placeholder="Ex.: A1B2C3D4E5F6" minLength={12} maxLength={12} required />
