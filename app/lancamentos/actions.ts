@@ -121,3 +121,46 @@ export async function deleteTransaction(formData: FormData) {
   if (error) redirect("/lancamentos?error=nao-foi-possivel-excluir");
   redirect("/lancamentos?deleted=1");
 }
+
+
+export async function editTransaction(formData: FormData) {
+  const id=String(formData.get("id")??"").trim();
+  const description=String(formData.get("description")??"").trim();
+  const amount=Number(String(formData.get("amount")??"").replace(",","."));
+  const occurredOn=String(formData.get("occurred_on")??"");
+  const categoryId=String(formData.get("category_id")??"").trim()||null;
+  const status=String(formData.get("status")??"");
+  const returnRaw=String(formData.get("return_to")??"");
+  const returnTo=returnRaw.startsWith("/lancamentos")?returnRaw:"/lancamentos";
+  if(!id||!description||description.length>160||!Number.isFinite(amount)||amount<=0||
+     !/^\\d{4}-\\d{2}-\\d{2}$/.test(occurredOn)||!["paid","pending"].includes(status)){
+    redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}error=dados-invalidos`);
+  }
+  const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) redirect("/login");
+  const {data:membership}=await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
+  if(!membership) redirect("/casal");
+  const {data:transaction}=await supabase.from("financial_transactions")
+    .select("id,kind,visibility,owner_user_id,recurring_expense_id,recurring_income_id")
+    .eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).maybeSingle();
+  if(!transaction||transaction.recurring_expense_id||transaction.recurring_income_id){
+    redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}error=nao-foi-possivel-atualizar`);
+  }
+  let shareOne:number|null=null;
+  let shareTwo:number|null=null;
+  if(transaction.kind==="expense"&&transaction.visibility==="shared"){
+    shareOne=Number(String(formData.get("share_one")??"").replace(",","."));
+    shareTwo=Number(String(formData.get("share_two")??"").replace(",","."));
+    if(!Number.isFinite(shareOne)||!Number.isFinite(shareTwo)||shareOne<0||shareTwo<0||
+       Math.round((shareOne+shareTwo)*100)!==Math.round(amount*100)){
+      redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}error=divisao-invalida`);
+    }
+  }
+  const {error}=await supabase.rpc("update_financial_transaction",{
+    p_transaction_id:id,p_description:description,p_amount:amount,p_occurred_on:occurredOn,
+    p_category_id:categoryId,p_status:status,p_share_one:shareOne,p_share_two:shareTwo
+  });
+  if(error) redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}error=nao-foi-possivel-atualizar`);
+  redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}edited=1`);
+}
