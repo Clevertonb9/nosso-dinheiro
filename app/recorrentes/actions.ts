@@ -38,29 +38,19 @@ export async function saveRecurringExpense(formData: FormData) {
 
 
 export async function markRecurringExpensePaid(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) redirect("/recorrentes?error=nao-salvou");
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: membership } = await supabase.from("couple_memberships")
-    .select("couple_id").eq("user_id", user.id).maybeSingle();
-  if (!membership || !id) redirect("/recorrentes?error=nao-salvou");
-  const { data: expense } = await supabase.from("recurring_expenses")
-    .select("id,description,amount,visibility,status,owner_user_id,couple_id")
-    .eq("id", id).eq("couple_id", membership.couple_id).maybeSingle();
-  if (!expense || expense.status !== "active" || (expense.visibility === "private" && expense.owner_user_id !== user.id)) {
-    redirect("/recorrentes?error=nao-salvou");
-  }
-  const month = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7) + "-01";
-  const { error } = await supabase.from("recurring_expense_payments").insert({
-    recurring_expense_id: expense.id,
-    couple_id: membership.couple_id,
-    owner_user_id: user.id,
-    period_start: month,
-    amount: expense.amount,
+
+  const { data, error } = await supabase.rpc("mark_recurring_expense_paid", {
+    p_recurring_expense_id: id,
   });
-  if (error && !String(error.code).includes("23505")) redirect("/recorrentes?error=nao-salvou");
-  redirect("/recorrentes?paid=1");
+
+  if (error) redirect("/recorrentes?error=nao-salvou");
+  redirect(data ? "/recorrentes?paid=1" : "/recorrentes?alreadyPaid=1");
 }
 
 
