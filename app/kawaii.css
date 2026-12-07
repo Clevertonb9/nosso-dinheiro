@@ -234,3 +234,12 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
   .mobile-bottom-nav a small{font-size:9px;font-weight:900;white-space:nowrap}
   .mobile-bottom-nav a.active{background:#fff1a8;color:#735b00}
 }
+
+
+.category-inline-creator{margin:14px 0 20px;padding:15px 17px;background:#fffdf3;border:1.5px dashed #e8d88d;border-radius:16px}
+.category-inline-creator summary{cursor:pointer;color:#816700;font-size:13px;font-weight:900}
+.category-inline-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
+.category-inline-form label{display:grid;gap:6px;color:#786e50;font-size:11px;font-weight:900}
+.category-inline-form input,.category-inline-form select{width:100%;min-height:40px;padding:9px 11px;border:1.5px solid #eee5c7;border-radius:11px;background:#fffef8;color:#2b2b2b}
+.category-inline-form button{align-self:end;min-height:40px}
+@media(max-width:600px){.category-inline-form{grid-template-columns:1fr}}
