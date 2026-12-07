@@ -8,10 +8,12 @@ type Props = {
   animals: Animal[];
   initialAvatar: string;
   backgroundColor: string;
+  colors: string[];
 };
 
-export default function AvatarPicker({ animals, initialAvatar, backgroundColor }: Props) {
+export default function AvatarPicker({ animals, initialAvatar, backgroundColor, colors }: Props) {
   const [selected, setSelected] = useState(initialAvatar);
+  const [selectedColor, setSelectedColor] = useState(backgroundColor);
   const [search, setSearch] = useState("");
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
@@ -23,7 +25,7 @@ export default function AvatarPicker({ animals, initialAvatar, backgroundColor }
 
   return (
     <div className="avatar-picker">
-      <div className="profile-avatar-preview" style={{ background: backgroundColor }}>{selected}</div>
+      <div className="profile-avatar-preview" style={{ background: selectedColor }}>{selected}</div>
       <label htmlFor="animal-search">Buscar animal</label>
       <input
         id="animal-search"
@@ -47,6 +49,8 @@ export default function AvatarPicker({ animals, initialAvatar, backgroundColor }
         ))}
       </div>
       {filtered.length === 0 && <p className="empty-transactions">Nenhum animal encontrado. Tente outro nome. 🐾</p>}
+      <label>Cor de fundo</label>
+      <div className="profile-color-grid">{colors.map((color) => <label key={color} title={color}><input type="radio" name="background_color" value={color} checked={selectedColor===color} onChange={()=>setSelectedColor(color)}/><span style={{background:color}}/></label>)}</div>
     </div>
   );
 }
