@@ -13,6 +13,7 @@ const errors: Record<string, string> = {
   "nao-foi-possivel-salvar": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
   "nao-foi-possivel-excluir": "Não foi possível excluir este lançamento.",
   "nao-foi-possivel-atualizar": "Não foi possível atualizar o pagamento.",
+  "use-configuracoes-recorrentes": "Para remover uma recorrência, use a aba Recorrentes. Assim, o agendamento e o histórico permanecem consistentes.",
 };
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const categoryIcons=["🛒","🏠","🎬","🍕","🚗","💊","💅","🐾","🎁","💰","✨","💻","🛍️","📚","☕","🐶","💛","🎮"];
