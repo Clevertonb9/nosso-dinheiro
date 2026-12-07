@@ -37,7 +37,7 @@ export async function deleteCategory(formData: FormData) {
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id")
     .eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
-  const { error } = await supabase.from("categories").delete()
+  const { error } = await supabase.from("categories").update({is_active:false})
     .eq("id",id).eq("couple_id",membership.couple_id).eq("created_by",user.id);
   if (error) redirect("/categorias?error=nao-excluiu");
   redirect("/categorias?deleted=1");
