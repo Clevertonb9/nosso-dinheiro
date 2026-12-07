@@ -17,7 +17,7 @@ export default async function RecurringPage({searchParams}:Props) {
     supabase.from("recurring_expenses").select("id,description,amount,due_day,frequency,status,visibility,starts_on,ends_on,max_occurrences").eq("couple_id",membership.couple_id).order("due_day"),
     supabase.from("recurring_incomes").select("id,description,amount,payment_day,frequency,status,starts_on").eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).order("payment_day"),
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id",membership.couple_id).order("joined_at",{ascending:true}),
-    supabase.from("financial_transactions").select("id,recurring_expense_id,recurring_income_id,occurred_on,due_date").eq("couple_id",membership.couple_id).eq("kind","expense").eq("status","pending").not("recurring_expense_id","is",null)
+    supabase.from("financial_transactions").select("id,recurring_expense_id,recurring_income_id,occurred_on,due_date").eq("couple_id",membership.couple_id).eq("status","pending").or("recurring_expense_id.not.is.null,recurring_income_id.not.is.null")
   ]);
   const memberIds=(members??[]).map(m=>m.user_id);
   const {data:profiles}=memberIds.length?await supabase.from("profiles").select("id,display_name").in("id",memberIds):{data:[]};
