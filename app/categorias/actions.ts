@@ -14,8 +14,9 @@ export async function saveCategory(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const returnToRaw = String(formData.get("return_to") ?? "");
   const returnTo = returnToRaw.startsWith("/lancamentos") ? returnToRaw : "/categorias";
+  const fromLaunch = returnToRaw.startsWith("/lancamentos");
   if (!name || name.length > 60 || !["expense","income","both"].includes(kind) ||
-      !emojis.includes(icon) || !colors.includes(color)) redirect("/categorias?error=dados-invalidos");
+      !emojis.includes(icon) || !colors.includes(color)) redirect(fromLaunch ? `${returnTo}&error=categoria-invalida` : "/categorias?error=dados-invalidos");
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -27,8 +28,8 @@ export async function saveCategory(formData: FormData) {
   const result = id
     ? await supabase.from("categories").update({name,kind,icon,color}).eq("id",id).eq("couple_id",membership.couple_id).eq("created_by",user.id)
     : await supabase.from("categories").insert(values);
-  if (result.error) redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}error=nao-salvou`);
-  redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}savedCategory=1`);
+  if (result.error) redirect(fromLaunch ? `${returnTo}&error=nao-salvou` : "/categorias?error=nao-salvou");
+  redirect(fromLaunch ? `${returnTo}&savedCategory=1` : "/categorias?saved=1");
 }
 
 export async function deleteCategory(formData: FormData) {
