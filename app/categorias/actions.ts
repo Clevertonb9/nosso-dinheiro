@@ -12,6 +12,8 @@ export async function saveCategory(formData: FormData) {
   const icon = String(formData.get("icon") ?? "💛");
   const color = String(formData.get("color") ?? "#FFD93D");
   const id = String(formData.get("id") ?? "");
+  const returnToRaw = String(formData.get("return_to") ?? "");
+  const returnTo = returnToRaw.startsWith("/lancamentos") ? returnToRaw : "/categorias";
   if (!name || name.length > 60 || !["expense","income","both"].includes(kind) ||
       !emojis.includes(icon) || !colors.includes(color)) redirect("/categorias?error=dados-invalidos");
 
@@ -25,8 +27,8 @@ export async function saveCategory(formData: FormData) {
   const result = id
     ? await supabase.from("categories").update({name,kind,icon,color}).eq("id",id).eq("couple_id",membership.couple_id).eq("created_by",user.id)
     : await supabase.from("categories").insert(values);
-  if (result.error) redirect("/categorias?error=nao-salvou");
-  redirect("/categorias?saved=1");
+  if (result.error) redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}error=nao-salvou`);
+  redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}savedCategory=1`);
 }
 
 export async function deleteCategory(formData: FormData) {
