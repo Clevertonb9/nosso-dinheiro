@@ -12,18 +12,29 @@ export default async function Home() {
 
   const now=new Date();
   const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);
+  const chartStart=new Date(now.getFullYear(),now.getMonth()-5,1).toISOString().slice(0,10);
   const nextWeek=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7).toISOString().slice(0,10);
   const [{data:monthRows},{data:recentRows},{count:members}] = await Promise.all([
-    supabase.from("financial_transactions").select("kind,amount,status,visibility").eq("couple_id",membership.couple_id).gte("occurred_on",monthStart).lte("occurred_on",now.toISOString().slice(0,10)),
+    supabase.from("financial_transactions").select("kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",now.toISOString().slice(0,10)),
     supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
     supabase.from("couple_memberships").select("*",{count:"exact",head:true}).eq("couple_id",membership.couple_id)
   ]);
 
-  const visibleMonth=monthRows??[];
+  const allRows=monthRows??[];
+  const visibleMonth=allRows.filter(x=>x.occurred_on>=monthStart&&x.occurred_on<=now.toISOString().slice(0,10));
   const incomes=visibleMonth.filter(x=>x.kind==="income"&&x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
   const expenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
   const pendingExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="pending").reduce((s,x)=>s+Number(x.amount),0);
+  const salary=visibleMonth.filter(x=>x.kind==="income"&&x.status==="paid"&&x.visibility==="private"&&x.owner_user_id===user.id&&["salário","salario"].includes(String(x.description).trim().toLocaleLowerCase("pt-BR"))).reduce((s,x)=>s+Number(x.amount),0);
+  const salaryAvailable=salary-expenses;
   const balance=incomes-expenses;
+  const chartMonths=Array.from({length:6},(_,i)=>{
+    const date=new Date(now.getFullYear(),now.getMonth()-5+i,1);
+    const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+    const rows=allRows.filter(x=>String(x.occurred_on).startsWith(key)&&x.status==="paid");
+    return {label:date.toLocaleDateString("pt-BR",{month:"short"}).replace(".",""),income:rows.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0),expense:rows.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0)};
+  });
+  const chartMax=Math.max(1,...chartMonths.flatMap(x=>[x.income,x.expense]));
   const firstName=user.user_metadata?.display_name?.split(" ")[0] || user.email?.split("@")[0] || "Olá";
   const todayLabel=now.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
   const upcoming=(recentRows??[]).filter(x=>x.kind==="expense"&&x.status==="pending").slice(0,3);
@@ -49,9 +60,16 @@ export default async function Home() {
       <header className="topbar"><div><div className="eyebrow">{todayLabel}</div><h1>Visão geral</h1></div><div className="top-actions"><div className="avatar-pair"><div className="avatar one">{firstName.slice(0,1).toUpperCase()}</div><div className="avatar two">{members===2?"♥":"+"}</div></div></div></header>
       <div className="welcome"><h1>Olá, {firstName}! 👋</h1><p>Acompanhe a saúde financeira do espaço de vocês.</p></div>
       <div className="grid stats">{cards.map(card=><article className="card" key={card.label}><div className="stat-head"><span>{card.label}</span><span className="stat-icon">{card.icon}</span></div><div className="stat-value">{card.value}</div><div className="stat-foot">{card.note}</div></article>)}</div>
+      <div className="card salary-card" style={{marginBottom:20}}><div className="card-title-row"><div><div className="eyebrow">RENDA INDIVIDUAL</div><div className="card-title">Saldo disponível do salário</div></div><span className="stat-icon">🔒</span></div><div className="stat-value">{money.format(salaryAvailable)}</div><div className="stat-foot">Salário original: {money.format(salary)} · Despesas pagas neste mês: {money.format(expenses)}. O registro do salário não é alterado.</div></div>
       <div className="grid content-grid">
         <div className="grid">
           <article className="card balance-card"><div className="balance-label">Resultado financeiro do mês</div><div className="balance-value">{money.format(balance)}</div><div className="balance-foot"><span>{balance>=0?"↗":"↘"}</span><span>Considera apenas receitas e despesas pagas</span></div></article>
+          <article className="card"><div className="card-title-row"><div><div className="eyebrow">ÚLTIMOS 6 MESES</div><div className="card-title">Receitas x despesas pagas</div></div></div>
+            <div style={{display:"grid",gap:14,marginTop:18}}>{chartMonths.map((item,i)=><div key={i}>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:12,marginBottom:6,color:"var(--muted,#9aa8b8)"}}><strong style={{textTransform:"capitalize"}}>{item.label}</strong><span>+ {money.format(item.income)} · − {money.format(item.expense)}</span></div>
+              <div style={{display:"grid",gap:5}}><div style={{height:7,background:"rgba(70,190,130,.13)",borderRadius:8,overflow:"hidden"}}><div style={{height:"100%",width:(item.income/chartMax*100)+"%",background:"#48c78e",borderRadius:8}} /></div><div style={{height:7,background:"rgba(240,100,100,.13)",borderRadius:8,overflow:"hidden"}}><div style={{height:"100%",width:(item.expense/chartMax*100)+"%",background:"#ef7777",borderRadius:8}} /></div></div>
+            </div>)}</div><div style={{display:"flex",gap:16,marginTop:16,fontSize:12,color:"var(--muted,#9aa8b8)"}}><span>🟢 Receitas recebidas</span><span>🔴 Despesas pagas</span></div>
+          </article>
           <article className="card"><div className="card-title-row"><div><div className="eyebrow">HISTÓRICO RECENTE</div><div className="card-title">Movimentações</div></div><a className="card-link" href="/lancamentos">Ver todos →</a></div>
             {!recentRows?.length?<p className="dashboard-empty">Nenhum lançamento cadastrado. Comece adicionando uma receita ou despesa.</p>:
               <div className="transactions">{recentRows.map(item=><div className="transaction" key={item.id}><div className="transaction-icon">{item.kind==="income"?"↗":"↘"}</div><div className="transaction-info"><div className="transaction-name">{item.description}</div><div className="transaction-meta">{dateBR(item.occurred_on)} · {item.visibility==="private"?"Pessoal":"Compartilhada"} · {item.status==="paid"?"Concluído":"Pendente"}</div></div><div className={"transaction-amount "+(item.kind==="income"?"positive":"negative")}>{item.kind==="income"?"+":"−"} {money.format(Number(item.amount))}</div></div>)}</div>}

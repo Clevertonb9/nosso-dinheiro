@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createTransaction, deleteTransaction } from "./actions";
+import { createTransaction, deleteTransaction, markTransactionPaid } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; tipo?: string; modo?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string }> };
 const errors: Record<string,string> = {
   "dados-invalidos": "Confira os campos. O valor deve ser maior que zero.",
   "nao-foi-possivel-salvar": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
   "nao-foi-possivel-excluir": "Não foi possível excluir este lançamento.",
+  "nao-foi-possivel-atualizar": "Não foi possível atualizar o pagamento.",
 };
 const money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 
@@ -36,6 +37,7 @@ export default async function TransactionsPage({searchParams}:Props) {
       {params.error && <div className="auth-alert error">{errors[params.error] ?? "Ocorreu um erro."}</div>}
       {params.saved && <div className="auth-alert success">Lançamento salvo com sucesso.</div>}
       {params.deleted && <div className="auth-alert success">Lançamento excluído com sucesso.</div>}
+      {params.paid && <div className="auth-alert success">Despesa marcada como paga. O saldo e o gráfico foram atualizados.</div>}
       <div className="transactions-layout">
         {chooserMode ? <section className="couple-box">
           <div className="couple-box-label">COMO DESEJA ADICIONAR?</div><h2>Escolha o tipo de despesa</h2>
@@ -46,10 +48,11 @@ export default async function TransactionsPage({searchParams}:Props) {
           </div>
         </section> : <section className="couple-box">
           <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : fixedKind === "income" ? "NOVA RECEITA" : "NOVA DESPESA AVULSA"}</div><h2>{salaryMode ? "Adicionar meu salário" : fixedKind === "income" ? "Adicionar receita" : "Adicionar despesa avulsa"}</h2>
-          {salaryMode && <><p>Este valor fica visível somente para você e não aparece para a outra pessoa no espaço compartilhado.</p><input type="hidden" name="salary_mode" value="1" /></>}
+          {salaryMode && <><p>Este valor fica visível somente para você e não aparece para a outra pessoa no espaço compartilhado.</p></> }
           <form action={createTransaction} className="auth-form transaction-form">
             {fixedKind ? <input type="hidden" name="fixed_kind" value={fixedKind} /> : null}
             <label htmlFor="description">Descrição</label>
+            {salaryMode && <input type="hidden" name="salary_mode" value="1" />}
             <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." defaultValue={salaryMode ? "Salário" : ""} maxLength={160} required />
             <label htmlFor="amount">Valor (R$)</label>
             <input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required />
@@ -69,7 +72,7 @@ export default async function TransactionsPage({searchParams}:Props) {
             <div className="real-transactions">{rows.map((item)=> <article className="real-transaction" key={item.id}>
               <div className={"real-transaction-icon "+(item.kind==="income"?"income":"expense")}>{item.kind==="income"?"↗":"↘"}</div>
               <div className="real-transaction-info"><strong>{item.description}</strong><span>{new Date(item.occurred_on+"T12:00:00").toLocaleDateString("pt-BR")} · {item.visibility==="private"?"Privado":"Compartilhado"} · {item.status==="paid"?"Concluído":"Pendente"}</span>{item.notes&&<small>{item.notes}</small>}</div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}><strong className={"real-transaction-value "+(item.kind==="income"?"income":"expense")}>{item.kind==="income"?"+":"−"} {money.format(Number(item.amount))}</strong><form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button type="submit" className="transactions-back" style={{ cursor: "pointer", border: "1px solid rgba(255,100,100,.35)", color: "#ff8585", background: "transparent" }}>Excluir</button></form></div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}><strong className={"real-transaction-value "+(item.kind==="income"?"income":"expense")}>{item.kind==="income"?"+":"−"} {money.format(Number(item.amount))}</strong>{item.kind === "expense" && item.status === "pending" && <form action={markTransactionPaid}><input type="hidden" name="id" value={item.id} /><button type="submit" className="transactions-back" style={{ cursor: "pointer", border: "1px solid rgba(100,220,160,.35)", color: "#7fe0ad", background: "transparent" }}>Marcar como paga</button></form>}<form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button type="submit" className="transactions-back" style={{ cursor: "pointer", border: "1px solid rgba(255,100,100,.35)", color: "#ff8585", background: "transparent" }}>Excluir</button></form></div>
             </article>)}</div>}
         </section>
       </div>
