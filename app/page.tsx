@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -67,7 +68,7 @@ export default async function Home() {
       <div className="brand"><div className="brand-mark">N</div><div className="brand-name">nosso <span>dinheiro</span></div></div>
       <div className="nav-label">MENU PRINCIPAL</div>
       <nav className="nav">
-        <a className="nav-item active" href="/"><span className="nav-icon">⌂</span>Visão geral</a>
+        <Link className="nav-item active" href="/"><span className="nav-icon">⌂</span>Visão geral</Link>
         <a className="nav-item" href="/lancamentos?scope=personal"><span className="nav-icon">🔒</span>Meus gastos</a>
         <a className="nav-item" href="/lancamentos?scope=shared"><span className="nav-icon">💛</span>Nosso</a>
         <a className="nav-item" href="/lancamentos?tipo=receita"><span className="nav-icon">↗</span>Receitas</a>
