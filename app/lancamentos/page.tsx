@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createTransaction, deleteTransaction, markTransactionPaid } from "./actions";
 import { saveCategory } from "@/app/categorias/actions";
+import SharedExpenseSplit from "./shared-expense-split";
 
 type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string; scope?: string; proximos?: string; savedCategory?: string }> };
 const errors: Record<string, string> = {
@@ -87,11 +88,11 @@ export default async function TransactionsPage({ searchParams }: Props) {
         {fixedKind && <input type="hidden" name="fixed_kind" value={fixedKind} />}
         {salaryMode && <input type="hidden" name="salary_mode" value="1" />}
         <div className="launch-field launch-field-wide"><label htmlFor="description">Descrição</label><input id="description" name="description" placeholder={salaryMode ? "Salário" : fixedKind === "income" ? "Ex.: Renda extra, reembolso..." : "Ex.: Supermercado, farmácia..."} defaultValue={salaryMode ? "Salário" : ""} maxLength={160} required /></div>
-        <div className="launch-field"><label htmlFor="amount">Valor (R$)</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required /></div>
+        {fixedKind==="expense"&&!salaryMode?<SharedExpenseSplit firstName={memberNames[0]??"Pessoa 1"} secondName={memberNames[1]??"Pessoa 2"} currentIndex={Math.max(0,memberIds.indexOf(user.id))}/>:<div className="launch-field"><label htmlFor="amount">Valor (R$)</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required /></div>}
         <div className="launch-field"><label htmlFor="occurred_on">Data do lançamento</label><input id="occurred_on" name="occurred_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required /></div>
         <div className="launch-field"><label htmlFor="category_id">Categoria</label><select id="category_id" name="category_id" defaultValue=""><option value="">Sem categoria</option>{(categories ?? []).map((category) => <option key={category.id} value={category.id}>{category.icon ?? "💛"} {category.name}</option>)}</select></div>
         {fixedKind === "expense" && !salaryMode && <div className="launch-field"><label htmlFor="visibility">Tipo de despesa</label><select id="visibility" name="visibility" defaultValue="private"><option value="private">Pessoal 🔒</option><option value="shared">Compartilhado 💛</option></select></div>}
-        {fixedKind === "expense" && !salaryMode && <div className="launch-field launch-field-wide"><div className="couple-box-label">DIVISÃO DO GASTO COMPARTILHADO</div><p className="auth-note">Preencha quanto cada pessoa ficará responsável. A soma deve ser igual ao valor total.</p><div className="launch-split-grid"><label>{memberNames[0] ?? "Pessoa 1"} (R$)<input name="share_one" type="number" min="0" step="0.01" placeholder="0,00" /></label><label>{memberNames[1] ?? "Pessoa 2"} (R$)<input name="share_two" type="number" min="0" step="0.01" placeholder="0,00" /></label></div></div>}
+        
         <div className="launch-field"><label htmlFor="status">Situação</label><select id="status" name="status" defaultValue="paid"><option value="paid">{fixedKind === "income" ? "Recebido" : "Pago"}</option><option value="pending">Pendente</option></select></div>
 
         <div className="launch-field launch-field-wide"><a className="card-link" href="/categorias">+ Nova categoria / Gerenciar categorias</a></div>
