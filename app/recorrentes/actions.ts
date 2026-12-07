@@ -3,6 +3,19 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+function initialDueDate(startsOn: string, dueDay: number, frequency: string) {
+  const [year, month, day] = startsOn.split("-").map(Number);
+  const start = new Date(Date.UTC(year, month - 1, day));
+  if (frequency === "weekly") return startsOn;
+  const build = (y: number, m: number) => {
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m - 1, Math.min(dueDay, lastDay)));
+  };
+  let candidate = frequency === "yearly" ? build(year, month) : build(year, month);
+  if (candidate < start) candidate = frequency === "yearly" ? build(year + 1, month) : build(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1);
+  return candidate.toISOString().slice(0, 10);
+}
+
 export async function saveRecurringExpense(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -18,6 +31,8 @@ export async function saveRecurringExpense(formData: FormData) {
   const maxOccurrences = maxOccurrencesRaw ? Number(maxOccurrencesRaw) : null;
   const visibility = String(formData.get("visibility") ?? "shared");
   const status = String(formData.get("status") ?? "active");
+  const shareOne = Number(String(formData.get("share_one") ?? "0").replace(",", "."));
+  const shareTwo = Number(String(formData.get("share_two") ?? "0").replace(",", "."));
   const notes = String(formData.get("notes") ?? "").trim();
   const id = String(formData.get("id") ?? "").trim();
 
@@ -34,6 +49,15 @@ export async function saveRecurringExpense(formData: FormData) {
   const { data: membership } = await supabase.from("couple_memberships")
     .select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
+  const { data: members } = await supabase.from("couple_memberships")
+    .select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", {ascending:true});
+  if (visibility === "shared" && (!members || members.length !== 2 ||
+      !Number.isFinite(shareOne) || !Number.isFinite(shareTwo) || shareOne < 0 || shareTwo < 0 ||
+      Math.round((shareOne + shareTwo) * 100) !== Math.round(amount * 100))) {
+    redirect("/recorrentes?error=divisao-invalida");
+  }
+  const firstDueDate = initialDueDate(startsOn, dueDay, frequency);
+  if (endsOn && endsOn < firstDueDate) redirect("/recorrentes?error=dados-invalidos");
 
   const values = { description, amount, due_day: dueDay, frequency, starts_on: startsOn, ends_on: endsOn, max_occurrences: maxOccurrences, visibility, status, notes: notes || null };
   if (id) {
@@ -54,10 +78,16 @@ export async function saveRecurringExpense(formData: FormData) {
       .select("id").single();
 
     if (recurringError || !recurring) redirect("/recorrentes?error=nao-salvou");
-
-    const occurredOn = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Sao_Paulo",
-    }).format(new Date());
+    if (visibility === "shared" && members?.length === 2) {
+      const { error: shareError } = await supabase.from("recurring_expense_shares").insert([
+        { couple_id: membership.couple_id, recurring_expense_id: recurring.id, member_user_id: members[0].user_id, planned_amount: shareOne, created_by: user.id },
+        { couple_id: membership.couple_id, recurring_expense_id: recurring.id, member_user_id: members[1].user_id, planned_amount: shareTwo, created_by: user.id },
+      ]);
+      if (shareError) {
+        await supabase.from("recurring_expenses").delete().eq("id", recurring.id).eq("owner_user_id", user.id);
+        redirect("/recorrentes?error=nao-salvou");
+      }
+    }
 
     const { error: transactionError } = await supabase.from("financial_transactions").insert({
       couple_id: membership.couple_id,
@@ -66,7 +96,8 @@ export async function saveRecurringExpense(formData: FormData) {
       kind: "expense",
       description,
       amount,
-      occurred_on: occurredOn,
+      occurred_on: firstDueDate,
+      due_date: firstDueDate,
       status: "pending",
       visibility,
       notes: notes || `Despesa recorrente · vence todo dia ${dueDay}`,
@@ -76,6 +107,21 @@ export async function saveRecurringExpense(formData: FormData) {
       await supabase.from("recurring_expenses").delete()
         .eq("id", recurring.id).eq("owner_user_id", user.id);
       redirect("/recorrentes?error=nao-salvou");
+    }
+    if (visibility === "shared" && members?.length === 2) {
+      const { data: transaction } = await supabase.from("financial_transactions")
+        .select("id").eq("recurring_expense_id", recurring.id).eq("couple_id", membership.couple_id).maybeSingle();
+      if (transaction) {
+        const { error: partsError } = await supabase.from("expense_shares").insert([
+          { couple_id: membership.couple_id, transaction_id: transaction.id, member_user_id: members[0].user_id, planned_amount: shareOne, created_by: user.id },
+          { couple_id: membership.couple_id, transaction_id: transaction.id, member_user_id: members[1].user_id, planned_amount: shareTwo, created_by: user.id },
+        ]);
+        if (partsError) {
+          await supabase.from("financial_transactions").delete().eq("id", transaction.id).eq("owner_user_id", user.id);
+          await supabase.from("recurring_expenses").delete().eq("id", recurring.id).eq("owner_user_id", user.id);
+          redirect("/recorrentes?error=nao-salvou");
+        }
+      }
     }
   }
 
