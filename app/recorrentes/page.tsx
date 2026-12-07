@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteRecurringExpense, markRecurringExpensePaid, saveRecurringExpense } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; paid?: string; deleted?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; paid?: string; deleted?: string; alreadyPaid?: string }> };
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export default async function RecurringExpensesPage({ searchParams }: Props) {
@@ -23,10 +23,11 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
   const paidIds = new Set((payments ?? []).map(item => item.recurring_expense_id));
   return <main className="transactions-page"><section className="transactions-wrap">
     <a className="auth-brand" href="/"><span className="brand-mark">N</span> nosso <b>dinheiro</b></a>
-    <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO FINANCEIRA</div><h1>Despesas recorrentes</h1><p>Cadastre e atualize contas que se repetem todos os meses.</p></div><a className="transactions-back" href="/">← Dashboard</a></div>
+    <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO FINANCEIRA</div><h1>Despesas recorrentes</h1><p>Cadastre e atualize contas que se repetem todos os meses.</p></div><a className="transactions-back" href="/lancamentos">← Lançamentos</a></div>
     {params.error && <div className="auth-alert error">{params.error === "dados-invalidos" ? "Confira os campos informados." : params.error === "nao-foi-possivel-excluir" ? "Não foi possível excluir esta conta." : "Não foi possível salvar. Tente novamente."}</div>}
     {params.saved && <div className="auth-alert success">Despesa recorrente salva com sucesso.</div>}
-    {params.paid && <div className="auth-alert success">Pagamento deste mês registrado.</div>}
+    {params.paid && <div className="auth-alert success">Pagamento registrado no histórico de lançamentos e nos totais do Dashboard.</div>}
+    {params.alreadyPaid && <div className="auth-alert success">Esta despesa já foi paga neste mês. Nenhum lançamento duplicado foi criado.</div>}
     {params.deleted && <div className="auth-alert success">Conta recorrente excluída com sucesso.</div>}
     <div className="transactions-layout">
       <section className="couple-box"><div className="couple-box-label">NOVA DESPESA</div><h2>Adicionar recorrência</h2>
