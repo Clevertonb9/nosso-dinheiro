@@ -1,3 +1,4 @@
+import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { registerSettlementPayment, undoSettlementPayment } from "./actions";
@@ -76,5 +77,6 @@ export default async function SettlementsPage({ searchParams }: Props) {
       })}</div>
       {!records.length && <p className="empty-transactions">Nenhuma despesa compartilhada encontrada neste filtro. 💛</p>}
     </section>
-  </section></main>;
+  </section><MobileNav active=settlement/>
+  </main>;
 }
