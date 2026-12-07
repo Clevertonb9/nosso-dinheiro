@@ -11,7 +11,8 @@ const money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 
 export default async function TransactionsPage({searchParams}:Props) {
   const params=await searchParams;
-  const initialKind=params.tipo==="receita"?"income":"expense";
+  const salaryMode = params.tipo === "salario";
+  const initialKind = salaryMode || params.tipo === "receita" ? "income" : "expense";
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) redirect("/login");
@@ -34,20 +35,19 @@ export default async function TransactionsPage({searchParams}:Props) {
       {params.saved && <div className="auth-alert success">Lançamento salvo com sucesso.</div>}
       <div className="transactions-layout">
         <section className="couple-box">
-          <div className="couple-box-label">NOVO REGISTRO</div><h2>Adicionar lançamento</h2>
+          <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : "NOVO REGISTRO"}</div><h2>{salaryMode ? "Adicionar meu salário" : "Adicionar lançamento"}</h2>
+          {salaryMode && <p>Este valor fica visível somente para você e não aparece para a outra pessoa no espaço compartilhado.</p>}
           <form action={createTransaction} className="auth-form transaction-form">
-            <label htmlFor="kind">Tipo</label>
-            <select id="kind" name="kind" required defaultValue={initialKind}><option value="expense">Despesa</option><option value="income">Receita</option></select>
+            {salaryMode ? <input type="hidden" name="kind" value="income" /> : <><label htmlFor="kind">Tipo</label><select id="kind" name="kind" required defaultValue={initialKind}><option value="expense">Despesa</option><option value="income">Receita</option></select></>}
             <label htmlFor="description">Descrição</label>
-            <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." maxLength={160} required />
+            <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." defaultValue={salaryMode ? "Salário" : ""} maxLength={160} required />
             <label htmlFor="amount">Valor (R$)</label>
             <input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required />
             <label htmlFor="occurred_on">Data</label>
             <input id="occurred_on" name="occurred_on" type="date" defaultValue={new Date().toISOString().slice(0,10)} required />
             <label htmlFor="status">Situação</label>
             <select id="status" name="status" defaultValue="paid"><option value="paid">Pago / Recebido</option><option value="pending">Pendente</option></select>
-            <label htmlFor="visibility">Privacidade</label>
-            <select id="visibility" name="visibility" defaultValue="shared"><option value="shared">Compartilhado com o casal</option><option value="private">Somente eu</option></select>
+            {salaryMode ? <><input type="hidden" name="visibility" value="private" /><div className="salary-private-note">🔒 Registro individual · Somente você</div></> : <><label htmlFor="visibility">Privacidade</label><select id="visibility" name="visibility" defaultValue="shared"><option value="shared">Compartilhado com o casal</option><option value="private">Somente eu</option></select></>}
             <label htmlFor="notes">Observações (opcional)</label>
             <textarea id="notes" name="notes" rows={3} placeholder="Detalhes adicionais..." />
             <button className="auth-submit" type="submit">Salvar lançamento <span>→</span></button>
