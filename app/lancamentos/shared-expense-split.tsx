@@ -61,6 +61,6 @@ export default function SharedExpenseSplit({firstName,secondName,currentIndex}:P
       <span>{firstLabel}: {money.format(firstValue)}</span>
       <span>{secondLabel}: {money.format(secondValue)}</span>
     </div>
-    <p className={valid?"shared-split-valid":"shared-split-warning"}>{valid?"✓ Divisão confere com o valor total.":difference>0?"Faltam "+money.format(difference/100)+" para completar a divisão.":"A divisão excede o total em "+money.format(Math.abs(difference)/100)+"."}</p>
+    <p className={valid?"shared-split-valid":"shared-split-warning"}>{total<=0?"Informe o valor total para calcular a divisão.":valid?"✓ Divisão confere com o valor total.":difference>0?"Faltam "+money.format(difference/100)+" para completar a divisão.":"A divisão excede o total em "+money.format(Math.abs(difference)/100)+"."}</p>
   </div>;
 }
