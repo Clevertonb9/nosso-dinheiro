@@ -243,3 +243,21 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
 .category-inline-form input,.category-inline-form select{width:100%;min-height:40px;padding:9px 11px;border:1.5px solid #eee5c7;border-radius:11px;background:#fffef8;color:#2b2b2b}
 .category-inline-form button{align-self:end;min-height:40px}
 @media(max-width:600px){.category-inline-form{grid-template-columns:1fr}}
+
+
+.shared-split-editor{grid-column:1/-1;display:grid;gap:12px;padding:15px;border:1.5px solid #f0e5bd;border-radius:16px;background:#fffdf4}
+.shared-split-editor>label{display:grid;gap:6px;color:#786e50;font-size:12px;font-weight:900}
+.shared-split-editor>label input,.shared-split-editor .launch-split-grid input{width:100%;min-height:43px;padding:10px 12px;border:1.5px solid #eee5c7;border-radius:12px;background:#fff;color:#2b2b2b}
+.shared-split-heading{display:grid;gap:4px}
+.shared-split-heading strong{font-size:13px;color:#54461c}
+.shared-split-heading small{font-size:11px;color:#8a8065}
+.shared-split-quick{display:flex;flex-wrap:wrap;gap:7px}
+.shared-split-quick button{border:1px solid #eadb9f;border-radius:999px;padding:8px 11px;background:#fff8d8;color:#745d12;font-size:10px;font-weight:900;cursor:pointer}
+.shared-split-quick button:active{transform:translateY(1px)}
+.shared-split-bar{display:flex;height:12px;overflow:hidden;border-radius:20px;background:#f2eee0}
+.shared-split-bar i:first-child{background:#6CB4EE}
+.shared-split-bar i:nth-child(2){background:#FF9FB2}
+.shared-split-summary{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#6c6246;font-size:11px;font-weight:800}
+.shared-split-valid,.shared-split-warning{margin:0;font-size:11px;font-weight:900}
+.shared-split-valid{color:#27834d}
+.shared-split-warning{color:#ad6d17}
