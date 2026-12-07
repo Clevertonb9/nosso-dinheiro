@@ -52,7 +52,8 @@ export default async function TransactionsPage({searchParams}:Props) {
           <form action={createTransaction} className="auth-form transaction-form">
             {fixedKind ? <input type="hidden" name="fixed_kind" value={fixedKind} /> : null}
             <label htmlFor="description">Descrição</label>
-            {salaryMode && <input type="hidden" name="salary_mode" value="1" />}\n            <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." defaultValue={salaryMode ? "Salário" : ""} maxLength={160} required />
+            {salaryMode && <input type="hidden" name="salary_mode" value="1" />}
+            <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." defaultValue={salaryMode ? "Salário" : ""} maxLength={160} required />
             <label htmlFor="amount">Valor (R$)</label>
             <input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required />
             <label htmlFor="occurred_on">Data</label>
