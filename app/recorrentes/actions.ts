@@ -155,6 +155,7 @@ export async function deleteRecurringExpense(formData: FormData) {
   const { data: membership } = await supabase.from("couple_memberships")
     .select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
+  await supabase.from("financial_transactions").delete().eq("recurring_expense_id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).eq("status","pending");
   const { error } = await supabase.from("recurring_expenses")
     .delete().eq("id", id).eq("couple_id", membership.couple_id).eq("owner_user_id", user.id);
   if (error) redirect("/recorrentes?error=nao-foi-possivel-excluir");
@@ -239,6 +240,7 @@ export async function deleteRecurringIncome(formData: FormData) {
   if (!user) redirect("/login");
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
   if (!membership) redirect("/casal");
+  await supabase.from("financial_transactions").delete().eq("recurring_income_id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).eq("status","pending");
   const { error } = await supabase.from("recurring_incomes").delete().eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
   if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
   redirect("/recorrentes?tab=receitas&deleted=1");
