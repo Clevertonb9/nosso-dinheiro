@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MobileNav from "@/app/components/mobile-nav";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
@@ -43,7 +44,7 @@ export default async function ChartsPage({searchParams}:Props){
  const memberComparison=(members??[]).map((m,i)=>({id:m.user_id,name:profiles?.find(p=>p.id===m.user_id)?.display_name||`Pessoa ${i+1}`,total:(parts??[]).filter(p=>p.member_user_id===m.user_id).reduce((sum,p)=>sum+Number(p.planned_amount),0)}));
  const linePoints=months.map((m,i)=>{const x=12+i*(476/Math.max(1,months.length-1));const y=132-(m.expense/max)*112;return `${x},${y}`;}).join(" ");
  return <main className="transactions-page"><section className="transactions-wrap">
-  <header className="transactions-topbar"><a className="auth-brand" href="/">💛 nosso <b>dinheiro</b></a><a className="transactions-back" href="/">← Início</a></header>
+  <header className="transactions-topbar"><Link className="auth-brand" href="/">💛 nosso <b>dinheiro</b></Link><Link className="transactions-back" href="/">← Início</Link></header>
   <div className="transactions-heading"><div><div className="couple-kicker">VISÃO FINANCEIRA</div><h1>Gráficos 📊</h1><p>Indicadores calculados somente com os dados que você tem permissão para ver.</p></div></div>
   <form className="settlement-filters" method="get"><label>Período<select name="period" defaultValue={period}><option value="month">Este mês</option><option value="3months">Últimos 3 meses</option><option value="6months">Últimos 6 meses</option><option value="year">Este ano</option></select></label><label>Tipo<select name="kind" defaultValue={params.kind??"all"}><option value="all">Tudo que posso ver</option><option value="personal">Pessoal</option><option value="shared">Compartilhado</option></select></label><button className="auth-submit">Filtrar</button></form>
   <div className="grid stats"><article className="card"><div className="stat-head">Despesas pagas</div><div className="stat-value">{money.format(totalExpenses)}</div></article><article className="card"><div className="stat-head">Minhas receitas recebidas</div><div className="stat-value">{money.format(totalIncome)}</div></article></div>
