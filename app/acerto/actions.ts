@@ -5,16 +5,18 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function registerSettlementPayment(formData: FormData) {
   const transactionId = String(formData.get("transaction_id") ?? "");
-  const payerId = String(formData.get("payer_user_id") ?? "");
+
   const payeeId = String(formData.get("payee_user_id") ?? "");
   const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
-  if (!transactionId || !payerId || !payeeId || payerId === payeeId || !Number.isFinite(amount) || amount <= 0) {
+  if (!transactionId || !payeeId || !Number.isFinite(amount) || amount <= 0) {
     redirect("/acerto?error=dados-invalidos");
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+  const payerId = user.id;
+  if (payerId === payeeId) redirect("/acerto?error=dados-invalidos");
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id")
     .eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
