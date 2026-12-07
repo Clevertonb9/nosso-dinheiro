@@ -15,8 +15,8 @@ export default async function RecurringPage({searchParams}:Props) {
   const {data:membership} = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
   if (!membership) redirect("/casal");
   const [{data:expenses},{data:incomes},{data:members},{data:pendingOccurrences}] = await Promise.all([
-    supabase.from("recurring_expenses").select("id,description,amount,due_day,frequency,status,visibility,starts_on,ends_on,max_occurrences,category_id,owner_user_id").eq("couple_id",membership.couple_id).order("due_day"),
-    supabase.from("recurring_incomes").select("id,description,amount,payment_day,frequency,status,starts_on,category_id").eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).order("payment_day"),
+    supabase.from("recurring_expenses").select("id,description,amount,due_day,frequency,status,visibility,starts_on,ends_on,max_occurrences,category_id,owner_user_id").eq("couple_id",membership.couple_id).neq("status","cancelled").order("due_day"),
+    supabase.from("recurring_incomes").select("id,description,amount,payment_day,frequency,status,starts_on,category_id").eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).neq("status","cancelled").order("payment_day"),
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id",membership.couple_id).order("joined_at",{ascending:true}).order("user_id",{ascending:true}),
     supabase.from("financial_transactions").select("id,recurring_expense_id,recurring_income_id,occurred_on,due_date").eq("couple_id",membership.couple_id).eq("status","pending").or("recurring_expense_id.not.is.null,recurring_income_id.not.is.null"),
   ]);
