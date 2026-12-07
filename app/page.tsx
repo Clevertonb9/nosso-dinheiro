@@ -41,7 +41,6 @@ export default async function Home() {
       <nav className="nav">
         <a className="nav-item active" href="/"><span className="nav-icon">⌂</span>Visão geral</a>
         <a className="nav-item" href="/lancamentos"><span className="nav-icon">⇄</span>Lançamentos</a>
-        <a className="nav-item" href="/recorrentes"><span className="nav-icon">↻</span>Despesas recorrentes</a>
         <a className="nav-item" href="/casal"><span className="nav-icon">◎</span>Espaço do casal</a>
       </nav>
       <div className="sidebar-bottom"><div className="nav-label">PREFERÊNCIAS</div><nav className="nav"><a className="nav-item" href="/casal"><span className="nav-icon">⚙</span>Configurações</a></nav></div>
