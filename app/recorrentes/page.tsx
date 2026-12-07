@@ -14,7 +14,7 @@ export default async function RecurringPage({searchParams}:Props) {
   if (!user) redirect("/login");
   const {data:membership} = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
   if (!membership) redirect("/casal");
-  const [{data:expenses},{data:incomes},{data:members},{data:pendingOccurrences}] = await Promise.all([
+  const [{data:expenses},{data:incomes},{data:members},{data:pendingOccurrences},{data:recentRows}] = await Promise.all([
     supabase.from("recurring_expenses").select("id,description,amount,due_day,frequency,status,visibility,starts_on,ends_on,max_occurrences,category_id").eq("couple_id",membership.couple_id).order("due_day"),
     supabase.from("recurring_incomes").select("id,description,amount,payment_day,frequency,status,starts_on,category_id").eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).order("payment_day"),
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id",membership.couple_id).order("joined_at",{ascending:true}).order("user_id",{ascending:true}),
@@ -28,6 +28,7 @@ export default async function RecurringPage({searchParams}:Props) {
     supabase.from("categories").select("id,name,icon").eq("couple_id",membership.couple_id).eq("is_active",true).in("kind",["income","both"]).order("name"),
     (expenses??[]).length?supabase.from("recurring_expense_shares").select("recurring_expense_id,member_user_id,planned_amount").in("recurring_expense_id",(expenses??[]).map(e=>e.id)):Promise.resolve({data:[]})
   ]);
+  const historyRows=(recentRows??[]).filter(row=>tab==="despesas"?row.kind==="expense"&&!!row.recurring_expense_id:row.kind==="income"&&!!row.recurring_income_id).slice(0,8);
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date());
   const freq=(f:string)=>f==="weekly"?"Semanal":f==="yearly"?"Anual":"Mensal";
   return <main className="transactions-page"><section className="transactions-wrap">
