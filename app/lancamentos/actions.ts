@@ -5,7 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function createTransaction(formData: FormData) {
   const salaryMode = formData.get("salary_mode") === "1";
-  const kind = salaryMode ? "income" : String(formData.get("kind") ?? "");
+  const fixedKind = String(formData.get("fixed_kind") ?? "");
+  const kind = salaryMode ? "income" : ["income", "expense"].includes(fixedKind)
+    ? fixedKind
+    : String(formData.get("kind") ?? "");
   const description = String(formData.get("description") ?? "").trim();
   const rawAmount = String(formData.get("amount") ?? "").trim().replace(",", ".");
   const amount = Number(rawAmount);
