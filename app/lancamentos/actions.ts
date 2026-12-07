@@ -4,13 +4,14 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function createTransaction(formData: FormData) {
-  const kind = String(formData.get("kind") ?? "");
+  const salaryMode = formData.get("salary_mode") === "1";
+  const kind = salaryMode ? "income" : String(formData.get("kind") ?? "");
   const description = String(formData.get("description") ?? "").trim();
   const rawAmount = String(formData.get("amount") ?? "").trim().replace(",", ".");
   const amount = Number(rawAmount);
   const occurredOn = String(formData.get("occurred_on") ?? "");
   const status = String(formData.get("status") ?? "paid");
-  const visibility = String(formData.get("visibility") ?? "shared");
+  const visibility = salaryMode ? "private" : String(formData.get("visibility") ?? "shared");
   const notes = String(formData.get("notes") ?? "").trim();
 
   if (!["income", "expense"].includes(kind) || !description || description.length > 160 ||
