@@ -133,7 +133,7 @@ export async function editTransaction(formData: FormData) {
   const returnRaw=String(formData.get("return_to")??"");
   const returnTo=returnRaw.startsWith("/lancamentos")?returnRaw:"/lancamentos";
   if(!id||!description||description.length>160||!Number.isFinite(amount)||amount<=0||
-     !/^\\d{4}-\\d{2}-\\d{2}$/.test(occurredOn)||!["paid","pending"].includes(status)){
+     !/^\d{4}-\d{2}-\d{2}$/.test(occurredOn)||!["paid","pending"].includes(status)){
     redirect(`${returnTo}${returnTo.includes("?")?"&":"?"}error=dados-invalidos`);
   }
   const supabase=await createClient();
