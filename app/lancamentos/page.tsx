@@ -23,7 +23,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
   if (!user) redirect("/login");
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
-  const { data: rows } = await supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,notes").eq("couple_id", membership.couple_id).order("occurred_on", { ascending: false }).limit(50);
+  const { data: rows } = await supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id").eq("couple_id", membership.couple_id).order("occurred_on", { ascending: false }).limit(50);
   const [{ data: categories }, { data: members }] = await Promise.all([
     supabase.from("categories").select("id,name,kind,icon,color").eq("couple_id", membership.couple_id).eq("is_active",true).in("kind", [fixedKind ?? "expense", "both"]).order("name"),
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", { ascending: true }),
@@ -85,7 +85,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
           <div className="launch-history-amount"><strong className={item.kind === "income" ? "income" : "expense"}>{item.kind === "income" ? "+" : "−"} {money.format(Number(item.amount))}</strong><span className={"launch-status " + (item.status === "paid" ? "is-paid" : "is-pending")}>{item.status === "paid" ? (item.kind === "income" ? "Recebido" : "Pago") : "Pendente"}</span></div>
           <div className="launch-history-actions">
             {item.kind === "expense" && item.status === "pending" && <form action={markTransactionPaid}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button mark-paid" type="submit">Marcar como paga</button></form>}
-            <form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button delete-launch" type="submit">Excluir</button></form>
+            {item.owner_user_id===user.id && <form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button delete-launch" type="submit">Excluir</button></form>}
           </div>
         </article>)}</div>}
     </section>
