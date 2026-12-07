@@ -1,3 +1,4 @@
+import MobileNav from "@/app/components/mobile-nav";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {updateMyProfile} from "./actions";
@@ -26,5 +27,6 @@ export default async function ProfilePage({searchParams}:Props){
    <label>Nova senha (opcional)<input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="Deixe vazio para manter a atual"/></label>
    <button className="auth-submit" type="submit">Salvar meu perfil 💛</button>
   </form></section>
- </section></main>;
+ </section><MobileNav active=profile/>
+  </main>;
 }
