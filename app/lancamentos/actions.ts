@@ -47,7 +47,7 @@ export async function createTransaction(formData: FormData) {
 
   if (categoryId) {
     const { data: category } = await supabase.from("categories")
-      .select("id,kind").eq("id", categoryId).eq("couple_id", membership.couple_id).maybeSingle();
+      .select("id,kind").eq("id", categoryId).eq("couple_id", membership.couple_id).eq("is_active",true).maybeSingle();
     if (!category || ![kind, "both"].includes(category.kind)) redirect("/lancamentos?error=categoria-invalida");
   }
 
