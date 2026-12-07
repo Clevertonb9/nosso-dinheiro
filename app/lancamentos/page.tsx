@@ -2,8 +2,9 @@ import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createTransaction, deleteTransaction, markTransactionPaid } from "./actions";
+import { saveCategory } from "@/app/categorias/actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string; scope?: string; proximos?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string; scope?: string; proximos?: string; savedCategory?: string }> };
 const errors: Record<string, string> = {
   "dados-invalidos": "Confira os campos e a divisão: a soma das partes precisa ser igual ao total.",
   "casal-incompleto": "Vincule a segunda pessoa antes de criar uma despesa compartilhada.",
@@ -13,6 +14,8 @@ const errors: Record<string, string> = {
   "nao-foi-possivel-atualizar": "Não foi possível atualizar o pagamento.",
 };
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const categoryIcons=["🛒","🏠","🎬","🍕","🚗","💊","💅","🐾","🎁","💰","✨","💻","🛍️","📚","☕","🐶","💛","🎮"];
+const categoryColors=["#FFD93D","#6CB4EE","#FF9FB2","#9AD29A","#A99BEA","#FFA45B","#C5A3FF","#D6EBFF"];
 
 export default async function TransactionsPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -67,7 +70,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
     {params.error && <div className="auth-alert error">{errors[params.error] ?? "Ocorreu um erro."}</div>}
     {params.saved && <div className="auth-alert success">Lançamento salvo com sucesso.</div>}
     {params.deleted && <div className="auth-alert success">Lançamento excluído com sucesso.</div>}
-    {params.paid && <div className="auth-alert success">Despesa marcada como paga. O saldo e o gráfico foram atualizados.</div>}
+    {params.paid && <div className="auth-alert success">Despesa marcada como paga. O saldo e o gráfico foram atualizados.</div>}{params.savedCategory && <div className="auth-alert success">Categoria criada e adicionada às opções deste lançamento. 💛</div>}
 
     {chooserMode ? <section className="launch-options-section">
       <div className="section-heading"><span className="couple-box-label">NOVO REGISTRO</span><h2>O que deseja adicionar?</h2><p>Escolha uma opção para abrir o formulário correspondente.</p></div>
@@ -96,6 +99,19 @@ export default async function TransactionsPage({ searchParams }: Props) {
         <div className="launch-form-footer launch-field-wide"><a className="launch-cancel" href="/lancamentos">Cancelar</a><button className="auth-submit" type="submit">Salvar lançamento <span>→</span></button></div>
       </form>
     </section>}
+
+    {!chooserMode && !listMode && <details className="category-inline-creator">
+      <summary>＋ Criar categoria sem sair desta tela</summary>
+      <form action={saveCategory} className="category-inline-form">
+        <label>Nome da categoria<input name="name" maxLength={60} placeholder="Ex.: Academia, Viagem..." required/></label>
+        <label>Tipo<select name="kind" defaultValue={fixedKind==="income"?"income":"expense"}><option value="expense">Despesa</option><option value="income">Receita</option><option value="both">Ambos</option></select></label>
+        <label>Ícone<select name="icon" defaultValue="💛">{categoryIcons.map(icon=><option key={icon} value={icon}>{icon}</option>)}</select></label>
+        <label>Cor<select name="color" defaultValue="#FFD93D">{categoryColors.map(color=><option key={color} value={color}>{color}</option>)}</select></label>
+        <input type="hidden" name="return_to" value={salaryMode?"/lancamentos?tipo=salario":fixedKind==="income"?"/lancamentos?tipo=receita":"/lancamentos?modo=avulso"}/>
+        <button className="launch-action-button" type="submit">Salvar categoria</button>
+      </form>
+      <a className="card-link" href="/categorias">Gerenciar todas as categorias</a>
+    </details>}
 
     <section className="launch-history-card">
       <div className="launch-history-heading"><div><span className="couple-box-label">ACOMPANHAMENTO</span><h2>{upcomingMode?"Contas dos próximos 7 dias":"Histórico de movimentações"}</h2><p>{upcomingMode?"Despesas pessoais suas e despesas compartilhadas, organizadas por vencimento.":"Seus últimos 50 lançamentos, do mais recente ao mais antigo."}</p></div><span className="launch-count">{rows?.length ?? 0} registros</span></div>
