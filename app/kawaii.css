@@ -174,3 +174,15 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
 .recurring-item-actions form{margin:0}
 .recurring-item-actions strong{font-size:13px}
 @media(max-width:760px){.recurring-item-actions{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap}.recurring-tabs a{font-size:11px}}
+
+
+.profile-form{display:grid;gap:14px}
+.profile-avatar-preview{width:104px;height:104px;border-radius:28px;display:grid;place-items:center;font-size:58px;margin:8px auto 12px;border:4px solid #fff;box-shadow:0 6px 20px #786a3a22}
+.profile-animal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.profile-animal-grid label input,.profile-color-grid label input{position:absolute;opacity:0;pointer-events:none}
+.profile-animal-grid label span{height:46px;display:grid;place-items:center;border:2px solid #f1e9ce;border-radius:14px;background:#fffef8;font-size:25px;cursor:pointer}
+.profile-animal-grid label input:checked+span{border-color:#e5b800;background:#fff4b7;box-shadow:0 0 0 2px #ffd93d44}
+.profile-color-grid{display:flex;flex-wrap:wrap;gap:10px}
+.profile-color-grid label span{width:34px;height:34px;display:block;border:3px solid white;border-radius:50%;box-shadow:0 0 0 1px #e5ddc4;cursor:pointer}
+.profile-color-grid label input:checked+span{box-shadow:0 0 0 3px #d4a900}
+@media(max-width:650px){.profile-animal-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
