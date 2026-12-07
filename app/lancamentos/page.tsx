@@ -17,7 +17,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const params = await searchParams;
   const salaryMode = params.tipo === "salario";
   const chooserMode = !salaryMode && !params.tipo && !params.modo;
-  const fixedKind = salaryMode || params.tipo === "receita" ? "income" : params.modo === "avulso" ? "expense" : null;
+  const fixedKind = salaryMode || params.tipo === "receita" ? "income" : params.modo === "avulso" || params.tipo === "despesa" ? "expense" : null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -70,6 +70,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
         {fixedKind === "expense" && !salaryMode && <div className="launch-field launch-field-wide"><div className="couple-box-label">DIVISÃO DO GASTO COMPARTILHADO</div><p className="auth-note">Preencha quanto cada pessoa ficará responsável. A soma deve ser igual ao valor total.</p><div className="launch-split-grid"><label>{memberNames[0] ?? "Pessoa 1"} (R$)<input name="share_one" type="number" min="0" step="0.01" placeholder="0,00" /></label><label>{memberNames[1] ?? "Pessoa 2"} (R$)<input name="share_two" type="number" min="0" step="0.01" placeholder="0,00" /></label></div></div>}
         <div className="launch-field"><label htmlFor="status">Situação</label><select id="status" name="status" defaultValue="paid"><option value="paid">{fixedKind === "income" ? "Recebido" : "Pago"}</option><option value="pending">Pendente</option></select></div>
 
+        <div className="launch-field launch-field-wide"><a className="card-link" href="/categorias">+ Nova categoria / Gerenciar categorias</a></div>
         <div className="launch-field launch-field-wide"><label htmlFor="notes">Observações <span>(opcional)</span></label><textarea id="notes" name="notes" rows={3} placeholder="Adicione algum detalhe, se necessário..." /></div>
         <div className="launch-form-footer launch-field-wide"><a className="launch-cancel" href="/lancamentos">Cancelar</a><button className="auth-submit" type="submit">Salvar lançamento <span>→</span></button></div>
       </form>
