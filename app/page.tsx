@@ -7,7 +7,17 @@ const dateBR = (value:string) => new Date(value+"T12:00:00").toLocaleDateString(
 export default async function Home() {
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
-  if(!user) redirect("/login");
+  if(!user) return <main className="welcome-page">
+    <section className="welcome-card">
+      <div className="welcome-brand">💛 nosso <strong>dinheiro</strong></div>
+      <div className="welcome-illustration"><span className="welcome-couple">🧑‍🤝‍🧑</span><span className="welcome-heart">💛</span><span className="welcome-pig">🐷</span></div>
+      <span className="welcome-kicker">FINANÇAS A DOIS, COM LEVEZA</span>
+      <h1>Nosso Dinheiro 💛</h1>
+      <p>Um cantinho fofo e organizado para cuidar do dinheiro de vocês, sem abrir mão da privacidade de cada um.</p>
+      <div className="welcome-actions"><a className="welcome-primary" href="/login">Entrar na minha conta <span>→</span></a><a className="welcome-secondary" href="/login#signup">Criar novo casal 💛</a></div>
+      <div className="welcome-privacy">🔒 Cada pessoa tem seu próprio acesso. Receitas e gastos pessoais permanecem privados.</div>
+    </section>
+  </main>;
   const {data:membership}=await supabase.from("couple_memberships").select("couple_id,share_percentage").eq("user_id",user.id).maybeSingle();
   if(!membership) redirect("/casal");
 
