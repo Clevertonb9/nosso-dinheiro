@@ -12,9 +12,11 @@ export default async function ChartsPage({searchParams}:Props){
  const {data:membership}=await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
  if(!membership) redirect("/casal");
  const now=new Date();
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(now);
+ const [localYear,localMonth]=today.split("-").map(Number);
  const period=params.period??"month";
- const start=period==="year"?new Date(now.getFullYear(),0,1):period==="3months"?new Date(now.getFullYear(),now.getMonth()-2,1):period==="6months"?new Date(now.getFullYear(),now.getMonth()-5,1):new Date(now.getFullYear(),now.getMonth(),1);
- let query=supabase.from("financial_transactions").select("id,kind,amount,status,visibility,owner_user_id,occurred_on,category_id").eq("couple_id",membership.couple_id).gte("occurred_on",start.toISOString().slice(0,10)).lte("occurred_on",now.toISOString().slice(0,10));
+ const start=period==="year"?`${localYear}-01-01`:period==="3months"?new Date(Date.UTC(localYear,localMonth-1-2,1)).toISOString().slice(0,10):period==="6months"?new Date(Date.UTC(localYear,localMonth-1-5,1)).toISOString().slice(0,10):`${localYear}-${String(localMonth).padStart(2,"0")}-01`;
+ let query=supabase.from("financial_transactions").select("id,kind,amount,status,visibility,owner_user_id,occurred_on,category_id").eq("couple_id",membership.couple_id).gte("occurred_on",start.toISOString().slice(0,10)).lte("occurred_on",today);
  if(params.kind==="personal") query=query.eq("visibility","private").eq("owner_user_id",user.id);
  if(params.kind==="shared") query=query.eq("visibility","shared");
  const {data:rows}=await query;
@@ -33,7 +35,7 @@ export default async function ChartsPage({searchParams}:Props){
  const totalExpenses=expenseRows.reduce((s,x)=>s+Number(x.amount),0);
  const totalIncome=incomeRows.reduce((s,x)=>s+Number(x.amount),0);
  const groups=(categories??[]).map(c=>({...c,total:expenseRows.filter(x=>x.category_id===c.id).reduce((s,x)=>s+Number(x.amount),0)})).filter(c=>c.total>0).sort((a,b)=>b.total-a.total);
- const months=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");return {label:d.toLocaleDateString("pt-BR",{month:"short"}),income:incomeRows.filter(x=>String(x.occurred_on).startsWith(key)).reduce((s,x)=>s+Number(x.amount),0),expense:expenseRows.filter(x=>String(x.occurred_on).startsWith(key)).reduce((s,x)=>s+Number(x.amount),0)}});
+ const months=Array.from({length:6},(_,i)=>{const d=new Date(Date.UTC(localYear,localMonth-1-5+i,1));const key=d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");return {label:d.toLocaleDateString("pt-BR",{month:"short",timeZone:"UTC"}),income:incomeRows.filter(x=>String(x.occurred_on).startsWith(key)).reduce((s,x)=>s+Number(x.amount),0),expense:expenseRows.filter(x=>String(x.occurred_on).startsWith(key)).reduce((s,x)=>s+Number(x.amount),0)}});
  const max=Math.max(1,...months.flatMap(m=>[m.income,m.expense]));
  const donutParts=groups.reduce((acc,c)=>{const start=acc.total;const end=start+(totalExpenses?c.total/totalExpenses*100:0);acc.segments.push(`${c.color} ${start}% ${end}%`);acc.total=end;return acc;},{segments:[] as string[],total:0});
  const donutBackground=groups.length?`conic-gradient(${donutParts.segments.join(",")})`:"conic-gradient(#eee8d4 0% 100%)";
