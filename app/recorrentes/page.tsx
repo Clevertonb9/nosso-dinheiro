@@ -28,6 +28,7 @@ export default async function RecurringPage({searchParams}:Props) {
     supabase.from("categories").select("id,name,icon").eq("couple_id",membership.couple_id).eq("is_active",true).in("kind",["income","both"]).order("name"),
     (expenses??[]).length?supabase.from("recurring_expense_shares").select("recurring_expense_id,member_user_id,planned_amount").in("recurring_expense_id",(expenses??[]).map(e=>e.id)):Promise.resolve({data:[]})
   ]);
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date());
   const freq=(f:string)=>f==="weekly"?"Semanal":f==="yearly"?"Anual":"Mensal";
   return <main className="transactions-page"><section className="transactions-wrap">
     <header className="transactions-topbar"><a className="auth-brand" href="/">💛 nosso <b>dinheiro</b></a><a className="transactions-back" href="/">← Início</a></header>
@@ -43,7 +44,7 @@ export default async function RecurringPage({searchParams}:Props) {
           <label>Categoria</label><select name="category_id" required defaultValue=""><option value="" disabled>Escolha uma categoria</option>{(expenseCategories??[]).map(cat=><option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>)}</select><a className="card-link" href="/categorias">+ Criar ou gerenciar categorias</a>
           <label>Dia do vencimento</label><input name="due_day" type="number" min="1" max="31" defaultValue="10" required/>
           <label>Frequência</label><select name="frequency" defaultValue="monthly"><option value="weekly">Semanal</option><option value="monthly">Mensal</option><option value="yearly">Anual</option></select>
-          <label>Começa em</label><input name="starts_on" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/><p className="auth-note">Semanal: repete a cada 7 dias a partir da data inicial. Mensal e anual: usa o dia informado.</p>
+          <label>Começa em</label><input name="starts_on" type="date" defaultValue={today} required/><p className="auth-note">Semanal: repete a cada 7 dias a partir da data inicial. Mensal e anual: usa o dia informado.</p>
           <label>Até quando (data final opcional)</label><input name="ends_on" type="date"/>
           <label>Limite de repetições (opcional)</label><input name="max_occurrences" type="number" min="1" placeholder="Sem limite"/>
           <label>Tipo</label><select name="visibility" defaultValue="shared"><option value="shared">Compartilhada 💛</option><option value="private">Pessoal 🔒</option></select>
