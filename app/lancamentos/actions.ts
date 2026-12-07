@@ -3,11 +3,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-"use server";
-
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-
 export async function createTransaction(formData: FormData) {
   const salaryMode = formData.get("salary_mode") === "1";
   const fixedKind = String(formData.get("fixed_kind") ?? "");
