@@ -1,3 +1,4 @@
+import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { saveRecurringExpense, saveRecurringIncome, updateRecurringExpenseStatus, updateRecurringIncomeStatus, deleteRecurringExpense, deleteRecurringIncome, markRecurringExpensePaid, markRecurringIncomeReceived } from "./actions";
@@ -72,5 +73,6 @@ export default async function RecurringPage({searchParams}:Props) {
         </article>)}
       </section>
     </div>}
-  </section></main>;
+  </section><MobileNav active=recurring/>
+  </main>;
 }
