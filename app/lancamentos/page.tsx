@@ -14,7 +14,8 @@ export default async function TransactionsPage({searchParams}:Props) {
   const params=await searchParams;
   const salaryMode = params.tipo === "salario";
   const chooserMode = !salaryMode && !params.tipo && !params.modo;
-  const initialKind = salaryMode || params.tipo === "receita" ? "income" : "expense";
+  const fixedKind = salaryMode || params.tipo === "receita" ? "income" : params.modo === "avulso" ? "expense" : null;
+  const initialKind = fixedKind ?? "expense";
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) redirect("/login");
@@ -30,7 +31,7 @@ export default async function TransactionsPage({searchParams}:Props) {
     <section className="transactions-wrap">
       <a className="auth-brand" href="/"><span className="brand-mark">N</span> nosso <b>dinheiro</b></a>
       <div className="transactions-heading">
-        <div><div className="couple-kicker">CONTROLE FINANCEIRO</div><h1>{chooserMode ? "Adicionar lançamento" : "Lançamentos"}</h1><p>{chooserMode ? "Escolha como deseja registrar sua despesa ou receita." : "Registre e acompanhe as movimentações do espaço financeiro."}</p></div>
+        <div><div className="couple-kicker">CONTROLE FINANCEIRO</div><h1>{chooserMode ? "Adicionar lançamento" : "Lançamentos"}</h1><p>{chooserMode ? "Escolha como deseja registrar sua despesa ou receita." : salaryMode ? "Registre seu salário individual." : fixedKind === "income" ? "Cadastre somente receitas." : "Cadastre somente despesas avulsas."}</p></div>
         <a className="transactions-back" href="/">← Dashboard</a>
       </div>
       {params.error && <div className="auth-alert error">{errors[params.error] ?? "Ocorreu um erro."}</div>}
@@ -45,12 +46,12 @@ export default async function TransactionsPage({searchParams}:Props) {
             <a className="quick-action" href="/lancamentos?tipo=receita"><span>＋</span><div><strong>Adicionar receita</strong><small>Salário, renda extra ou outro recebimento.</small></div></a>
           </div>
         </section> : <section className="couple-box">
-          <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : "NOVO REGISTRO"}</div><h2>{salaryMode ? "Adicionar meu salário" : params.modo === "avulso" ? "Adicionar despesa avulsa" : "Adicionar lançamento"}</h2>
+          <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : fixedKind === "income" ? "NOVA RECEITA" : "NOVA DESPESA AVULSA"}</div><h2>{salaryMode ? "Adicionar meu salário" : fixedKind === "income" ? "Adicionar receita" : "Adicionar despesa avulsa"}</h2>
           {salaryMode && <><p>Este valor fica visível somente para você e não aparece para a outra pessoa no espaço compartilhado.</p><input type="hidden" name="salary_mode" value="1" /></>}
           <form action={createTransaction} className="auth-form transaction-form">
-            {salaryMode ? <input type="hidden" name="kind" value="income" /> : <><label htmlFor="kind">Tipo</label><select id="kind" name="kind" required defaultValue={initialKind}><option value="expense">Despesa</option><option value="income">Receita</option></select></>}
+            {fixedKind ? <input type="hidden" name="fixed_kind" value={fixedKind} /> : null}
             <label htmlFor="description">Descrição</label>
-            <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." defaultValue={salaryMode ? "Salário" : ""} maxLength={160} required />
+            <input id="description" name="description" placeholder="Ex.: Supermercado, salário..." defaultValue={salaryMode ? "Salário" : fixedKind === "income" ? "" : ""} maxLength={160} required />
             <label htmlFor="amount">Valor (R$)</label>
             <input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required />
             <label htmlFor="occurred_on">Data</label>
