@@ -221,3 +221,16 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
 .chart-line-wrap svg{width:100%;height:auto;overflow:visible}
 .chart-line-labels{display:flex;justify-content:space-between;color:#8a8065;font-size:10px}
 @media(max-width:600px){.chart-donut-layout{grid-template-columns:1fr;justify-items:center;gap:16px}.chart-donut-legend{width:100%}}
+
+
+.mobile-bottom-nav{display:none}
+@media(max-width:760px){
+  body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .transactions-page{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  .mobile-bottom-nav{position:fixed;z-index:1000;left:8px;right:8px;bottom:calc(7px + env(safe-area-inset-bottom));display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding:8px 7px;background:rgba(255,255,255,.96);border:1px solid #f0e4b8;border-radius:18px;box-shadow:0 8px 30px rgba(86,68,10,.16);backdrop-filter:blur(14px)}
+  .mobile-bottom-nav::-webkit-scrollbar{display:none}
+  .mobile-bottom-nav a{flex:0 0 57px;min-width:57px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px;border-radius:12px;color:#83764f;font-size:19px}
+  .mobile-bottom-nav a span{line-height:1.1}
+  .mobile-bottom-nav a small{font-size:9px;font-weight:900;white-space:nowrap}
+  .mobile-bottom-nav a.active{background:#fff1a8;color:#735b00}
+}
