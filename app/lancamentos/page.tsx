@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createTransaction, deleteTransaction } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; tipo?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; tipo?: string; modo?: string }> };
 const errors: Record<string,string> = {
   "dados-invalidos": "Confira os campos. O valor deve ser maior que zero.",
   "nao-foi-possivel-salvar": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
@@ -13,6 +13,7 @@ const money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 export default async function TransactionsPage({searchParams}:Props) {
   const params=await searchParams;
   const salaryMode = params.tipo === "salario";
+  const chooserMode = !salaryMode && !params.tipo && !params.modo;
   const initialKind = salaryMode || params.tipo === "receita" ? "income" : "expense";
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
@@ -29,15 +30,22 @@ export default async function TransactionsPage({searchParams}:Props) {
     <section className="transactions-wrap">
       <a className="auth-brand" href="/"><span className="brand-mark">N</span> nosso <b>dinheiro</b></a>
       <div className="transactions-heading">
-        <div><div className="couple-kicker">CONTROLE FINANCEIRO</div><h1>Lançamentos</h1><p>Registre e acompanhe as movimentações do espaço financeiro.</p></div>
+        <div><div className="couple-kicker">CONTROLE FINANCEIRO</div><h1>{chooserMode ? "Adicionar lançamento" : "Lançamentos"}</h1><p>{chooserMode ? "Escolha como deseja registrar sua despesa ou receita." : "Registre e acompanhe as movimentações do espaço financeiro."}</p></div>
         <a className="transactions-back" href="/">← Dashboard</a>
       </div>
       {params.error && <div className="auth-alert error">{errors[params.error] ?? "Ocorreu um erro."}</div>}
       {params.saved && <div className="auth-alert success">Lançamento salvo com sucesso.</div>}
       {params.deleted && <div className="auth-alert success">Lançamento excluído com sucesso.</div>}
       <div className="transactions-layout">
-        <section className="couple-box">
-          <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : "NOVO REGISTRO"}</div><h2>{salaryMode ? "Adicionar meu salário" : "Adicionar lançamento"}</h2>
+        {chooserMode ? <section className="couple-box">
+          <div className="couple-box-label">COMO DESEJA ADICIONAR?</div><h2>Escolha o tipo de despesa</h2>
+          <div className="quick-actions" style={{ display: "grid", gap: 12, marginTop: 20 }}>
+            <a className="quick-action" href="/lancamentos?modo=avulso"><span>－</span><div><strong>Despesa avulsa</strong><small>Um gasto único, sem repetição mensal.</small></div></a>
+            <a className="quick-action" href="/recorrentes"><span>↻</span><div><strong>Despesa recorrente</strong><small>Contas que se repetem todos os meses.</small></div></a>
+            <a className="quick-action" href="/lancamentos?tipo=receita"><span>＋</span><div><strong>Adicionar receita</strong><small>Salário, renda extra ou outro recebimento.</small></div></a>
+          </div>
+        </section> : <section className="couple-box">
+          <div className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : "NOVO REGISTRO"}</div><h2>{salaryMode ? "Adicionar meu salário" : params.modo === "avulso" ? "Adicionar despesa avulsa" : "Adicionar lançamento"}</h2>
           {salaryMode && <><p>Este valor fica visível somente para você e não aparece para a outra pessoa no espaço compartilhado.</p><input type="hidden" name="salary_mode" value="1" /></>}
           <form action={createTransaction} className="auth-form transaction-form">
             {salaryMode ? <input type="hidden" name="kind" value="income" /> : <><label htmlFor="kind">Tipo</label><select id="kind" name="kind" required defaultValue={initialKind}><option value="expense">Despesa</option><option value="income">Receita</option></select></>}
@@ -54,7 +62,7 @@ export default async function TransactionsPage({searchParams}:Props) {
             <textarea id="notes" name="notes" rows={3} placeholder="Detalhes adicionais..." />
             <button className="auth-submit" type="submit">Salvar lançamento <span>→</span></button>
           </form>
-        </section>
+        </section>}
         <section className="couple-box transactions-list-box">
           <div className="couple-box-label">HISTÓRICO RECENTE</div><h2>Movimentações</h2>
           {!rows?.length ? <p className="empty-transactions">Ainda não existem lançamentos. Cadastre o primeiro ao lado.</p> :
