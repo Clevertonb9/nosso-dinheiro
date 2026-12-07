@@ -165,3 +165,12 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
 .category-row small{color:#8a8065;font-size:11px}
 .category-actions{display:flex;gap:6px}
 @media(max-width:700px){.settlement-filters,.settlement-payment-form,.category-form,.launch-split-grid,.settlement-parts{grid-template-columns:1fr}.settlement-payment-form button{width:100%}.category-actions{flex-wrap:wrap}.settlement-filters button{width:100%}}
+
+
+.recurring-tabs{display:flex;gap:8px;padding:6px;background:#fff;border:1.5px solid #f0e9d1;border-radius:16px;margin:0 0 18px}
+.recurring-tabs a{flex:1;text-align:center;padding:11px 9px;border-radius:12px;color:#887c57;font-size:12px;font-weight:900}
+.recurring-tabs a.active{background:#ffd93d;color:#735b00}
+.recurring-item-actions{display:grid;justify-items:end;gap:7px}
+.recurring-item-actions form{margin:0}
+.recurring-item-actions strong{font-size:13px}
+@media(max-width:760px){.recurring-item-actions{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap}.recurring-tabs a{font-size:11px}}
