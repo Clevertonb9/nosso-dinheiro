@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { saveRecurringExpense, saveRecurringIncome, updateRecurringExpenseStatus, updateRecurringIncomeStatus, deleteRecurringExpense, deleteRecurringIncome, markRecurringExpensePaid } from "./actions";
+import { saveRecurringExpense, saveRecurringIncome, updateRecurringExpenseStatus, updateRecurringIncomeStatus, deleteRecurringExpense, deleteRecurringIncome, markRecurringExpensePaid, markRecurringIncomeReceived } from "./actions";
 
-type Props = { searchParams: Promise<{error?:string;saved?:string;deleted?:string;paid?:string;tab?:string}> };
+type Props = { searchParams: Promise<{error?:string;saved?:string;deleted?:string;paid?:string;received?:string;alreadyReceived?:string;alreadyPaid?:string;tab?:string}> };
 const money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 
 export default async function RecurringPage({searchParams}:Props) {
@@ -17,7 +17,7 @@ export default async function RecurringPage({searchParams}:Props) {
     supabase.from("recurring_expenses").select("id,description,amount,due_day,frequency,status,visibility,starts_on,ends_on,max_occurrences").eq("couple_id",membership.couple_id).order("due_day"),
     supabase.from("recurring_incomes").select("id,description,amount,payment_day,frequency,status,starts_on").eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).order("payment_day"),
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id",membership.couple_id).order("joined_at",{ascending:true}),
-    supabase.from("financial_transactions").select("id,recurring_expense_id,occurred_on,due_date").eq("couple_id",membership.couple_id).eq("kind","expense").eq("status","pending").not("recurring_expense_id","is",null)
+    supabase.from("financial_transactions").select("id,recurring_expense_id,recurring_income_id,occurred_on,due_date").eq("couple_id",membership.couple_id).eq("kind","expense").eq("status","pending").not("recurring_expense_id","is",null)
   ]);
   const memberIds=(members??[]).map(m=>m.user_id);
   const {data:profiles}=memberIds.length?await supabase.from("profiles").select("id,display_name").in("id",memberIds):{data:[]};
@@ -28,7 +28,7 @@ export default async function RecurringPage({searchParams}:Props) {
     <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO FINANCEIRA</div><h1>Recorrentes 🔁</h1><p>Suas despesas e receitas que se repetem.</p></div></div>
     <nav className="recurring-tabs"><a className={tab==="despesas"?"active":""} href="/recorrentes">Despesas recorrentes</a><a className={tab==="receitas"?"active":""} href="/recorrentes?tab=receitas">Receitas recorrentes</a></nav>
     {params.error && <div className="auth-alert error">{params.error==="dados-invalidos"?"Confira os campos informados.":params.error==="divisao-invalida"?"A divisão compartilhada precisa somar exatamente o valor total.":"Não foi possível salvar. Tente novamente."}</div>}
-    {params.saved && <div className="auth-alert success">Recorrência atualizada.</div>}{params.paid && <div className="auth-alert success">Pagamento registrado. A próxima ocorrência foi programada, se ainda estiver dentro do período.</div>}{params.deleted && <div className="auth-alert success">Recorrência excluída.</div>}
+    {params.saved && <div className="auth-alert success">Recorrência atualizada.</div>}{params.paid && <div className="auth-alert success">Pagamento registrado. A próxima ocorrência foi programada, se ainda estiver dentro do período.</div>}{params.received && <div className="auth-alert success">Receita recebida. A próxima entrada foi programada.</div>}{(params.alreadyReceived||params.alreadyPaid)&&<div className="auth-alert success">Esta ocorrência já foi processada.</div>}{params.deleted && <div className="auth-alert success">Recorrência excluída.</div>}
     {tab==="despesas" ? <div className="transactions-layout">
       <section className="couple-box"><div className="couple-box-label">NOVA DESPESA</div><h2>Adicionar recorrência</h2>
         <form action={saveRecurringExpense} className="auth-form transaction-form">
@@ -60,13 +60,15 @@ export default async function RecurringPage({searchParams}:Props) {
           <label>Dia do pagamento</label><input name="payment_day" type="number" min="1" max="31" defaultValue="5" required/>
           <label>Frequência</label><select name="frequency" defaultValue="monthly"><option value="weekly">Semanal</option><option value="monthly">Mensal</option><option value="yearly">Anual</option></select>
           <label>Começa em</label><input name="starts_on" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/>
+          <label>Até quando (opcional)</label><input name="ends_on" type="date"/>
+          <label>Limite de recebimentos (opcional)</label><input name="max_occurrences" type="number" min="1" placeholder="Sem limite"/>
           <button className="auth-submit" type="submit">Salvar receita recorrente 💛</button>
         </form>
       </section>
       <section className="couple-box transactions-list-box"><div className="couple-box-label">SOMENTE VOCÊ VÊ</div><h2>Receitas recorrentes</h2>
         {!incomes?.length?<p className="empty-transactions">Nenhuma receita recorrente cadastrada.</p>:(incomes??[]).map(item=><article className="real-transaction" key={item.id}>
-          <div className="real-transaction-icon income">💰</div><div className="real-transaction-info"><strong>{item.description}</strong><span>{freq(item.frequency)} · Dia {item.payment_day}</span><small>{item.status==="active"?"Ativa":"Pausada"}</small></div>
-          <div className="recurring-item-actions"><strong>{money.format(Number(item.amount))}</strong><form action={updateRecurringIncomeStatus}><input type="hidden" name="id" value={item.id}/><input type="hidden" name="status" value={item.status==="active"?"paused":"active"}/><button className="launch-action-button">{item.status==="active"?"Pausar":"Ativar"}</button></form><form action={deleteRecurringIncome}><input type="hidden" name="id" value={item.id}/><button className="launch-action-button delete-launch">Excluir</button></form></div>
+          <div className="real-transaction-icon income">💰</div><div className="real-transaction-info"><strong>{item.description}</strong><span>{freq(item.frequency)} · Dia {item.payment_day}</span><small>{item.status==="active"?"Ativa":"Pausada"}</small><small>Próximo recebimento: {(()=>{const next=(pendingOccurrences??[]).find(x=>x.recurring_income_id===item.id);return next?new Date(next.occurred_on+"T12:00:00").toLocaleDateString("pt-BR"):"Aguardando próxima ocorrência"})()}</small></div>
+          <div className="recurring-item-actions"><strong>{money.format(Number(item.amount))}</strong>{item.status==="active"&&(pendingOccurrences??[]).some(x=>x.recurring_income_id===item.id)&&<form action={markRecurringIncomeReceived}><input type="hidden" name="id" value={item.id}/><button className="launch-action-button mark-paid">Marcar recebida</button></form>}<form action={updateRecurringIncomeStatus}><input type="hidden" name="id" value={item.id}/><input type="hidden" name="status" value={item.status==="active"?"paused":"active"}/><button className="launch-action-button">{item.status==="active"?"Pausar":"Ativar"}</button></form><form action={deleteRecurringIncome}><input type="hidden" name="id" value={item.id}/><button className="launch-action-button delete-launch">Excluir</button></form></div>
         </article>)}
       </section>
     </div>}
