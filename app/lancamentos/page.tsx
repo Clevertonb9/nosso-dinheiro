@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -71,8 +72,8 @@ export default async function TransactionsPage({ searchParams }: Props) {
 
   return <main className="transactions-page"><div className="transactions-wrap">
     <header className="transactions-topbar">
-      <a className="auth-brand" href="/"><span className="brand-mark">N</span><span>nosso <b>dinheiro</b></span></a>
-      <a className="transactions-back" href="/">← Voltar ao painel</a>
+      <Link className="auth-brand" href="/"><span className="brand-mark">N</span><span>nosso <b>dinheiro</b></span></Link>
+      <Link className="transactions-back" href="/">← Voltar ao painel</Link>
     </header>
     <section className="transactions-heading"><div><div className="couple-kicker">CONTROLE FINANCEIRO</div><h1>{title}</h1><p>{subtitle}</p></div>
       {!chooserMode && <a className="transactions-back transactions-return" href="/lancamentos">Ver todos os lançamentos</a>}
