@@ -148,7 +148,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
               <button className="launch-action-button mark-paid" type="submit">Salvar alterações</button>
             </form></details>}
             {item.kind === "expense" && item.status === "pending" && <form action={markTransactionPaid}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button mark-paid" type="submit">Marcar como paga</button></form>}
-            <form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button delete-launch" type="submit">Excluir</button></form>
+            {!item.recurring_expense_id&&!item.recurring_income_id&&<form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button delete-launch" type="submit">Excluir</button></form>}
           </div>
         </article>)}</div>}
     </section>
