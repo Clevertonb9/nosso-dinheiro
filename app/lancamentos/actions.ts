@@ -48,3 +48,19 @@ export async function createTransaction(formData: FormData) {
   if (error) redirect("/lancamentos?error=nao-foi-possivel-salvar");
   redirect("/lancamentos?saved=1");
 }
+
+
+export async function deleteTransaction(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) redirect("/lancamentos?error=nao-foi-possivel-excluir");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("couple_memberships")
+    .select("couple_id").eq("user_id", user.id).maybeSingle();
+  if (!membership) redirect("/casal");
+  const { error } = await supabase.from("financial_transactions")
+    .delete().eq("id", id).eq("couple_id", membership.couple_id);
+  if (error) redirect("/lancamentos?error=nao-foi-possivel-excluir");
+  redirect("/lancamentos?deleted=1");
+}
