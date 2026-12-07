@@ -22,8 +22,7 @@ export default async function ProfilePage({searchParams}:Props){
   {params.saved&&<div className="auth-alert success">Seu perfil foi atualizado. 💛</div>}
   <section className="launch-form-card"><form action={updateMyProfile} className="auth-form profile-form">
    <label>Nome<input name="display_name" maxLength={80} defaultValue={profile?.display_name??String(user.user_metadata?.display_name??"")} required/></label>
-   <label>Escolha seu avatar</label><AvatarPicker animals={animals} initialAvatar={profile?.avatar_emoji??"🐤"} backgroundColor={profile?.background_color??"#FFD93D"}/>
-   <label>Cor de fundo</label><div className="profile-color-grid">{colors.map(c=><label key={c}><input type="radio" name="background_color" value={c} defaultChecked={c===(profile?.background_color??"#FFD93D")}/><span style={{background:c}}/></label>)}</div>
+   <label>Escolha seu avatar</label><AvatarPicker animals={animals} initialAvatar={profile?.avatar_emoji??"🐤"} backgroundColor={profile?.background_color??"#FFD93D"} colors={colors}/>
    <label>Nova senha (opcional)<input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="Deixe vazio para manter a atual"/></label>
    <button className="auth-submit" type="submit">Salvar meu perfil 💛</button>
   </form></section>
