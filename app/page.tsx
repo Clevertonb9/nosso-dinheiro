@@ -14,9 +14,10 @@ export default async function Home() {
   const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);
   const chartStart=new Date(now.getFullYear(),now.getMonth()-5,1).toISOString().slice(0,10);
   const nextWeek=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7).toISOString().slice(0,10);
-  const [{data:monthRows},{data:recentRows},{count:members}] = await Promise.all([
+  const [{data:monthRows},{data:recentRows},{data:upcomingRows},{count:members}] = await Promise.all([
     supabase.from("financial_transactions").select("id,kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",now.toISOString().slice(0,10)),
-    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
+    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,recurring_expense_id").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
+    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,recurring_expense_id").eq("couple_id",membership.couple_id).eq("kind","expense").eq("status","pending").gte("occurred_on",now.toISOString().slice(0,10)).lte("occurred_on",nextWeek).order("occurred_on",{ascending:true}),
     supabase.from("couple_memberships").select("*",{count:"exact",head:true}).eq("couple_id",membership.couple_id)
   ]);
 
@@ -40,7 +41,7 @@ export default async function Home() {
   const chartMax=Math.max(1,...chartMonths.flatMap(x=>[x.income,x.expense]));
   const firstName=user.user_metadata?.display_name?.split(" ")[0] || user.email?.split("@")[0] || "Olá";
   const todayLabel=now.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
-  const upcoming=(recentRows??[]).filter(x=>x.kind==="expense"&&x.status==="pending").slice(0,3);
+  const upcoming=upcomingRows??[];
 
   const cards=[
     {label:"Resultado do mês",value:money.format(balance),note:"Receitas menos despesas pagas",icon:"◈",className:""},
@@ -83,7 +84,7 @@ export default async function Home() {
         <div className="grid">
           <article className="card"><div className="card-title-row"><div className="card-title">Ações rápidas</div></div><div className="quick-actions"><a className="quick-action" href="/lancamentos?tipo=salario"><span>▣</span>Meu salário (privado)</a><a className="quick-action" href="/lancamentos?tipo=receita"><span>＋</span>Nova receita</a><a className="quick-action" href="/lancamentos?tipo=despesa"><span>－</span>Nova despesa</a><a className="quick-action" href="/casal"><span>♡</span>Espaço do casal</a></div></article>
           <article className="card"><div className="card-title-row"><div className="card-title">Participação no espaço</div><a className="card-link" href="/casal">Detalhes</a></div><div className="member-status"><strong>{members??0} de 2 participantes</strong><p>{members===2?"Os dois usuários estão conectados.":"Convide a outra pessoa para compartilhar as finanças."}</p></div>{members!==2&&<a className="auth-submit member-invite" href="/casal">Convidar parceiro <span>→</span></a>}</article>
-          <article className="card"><div className="card-title-row"><div className="card-title">Despesas pendentes</div><a className="card-link" href="/lancamentos">Ver histórico</a></div>{!upcoming.length?<p className="dashboard-empty">Nenhuma despesa pendente nos lançamentos recentes.</p>:upcoming.map(item=><div className="transaction" key={item.id}><div className="transaction-icon">◷</div><div className="transaction-info"><div className="transaction-name">{item.description}</div><div className="transaction-meta">{dateBR(item.occurred_on)}</div></div><div className="transaction-amount negative">{money.format(Number(item.amount))}</div></div>)}</article>
+          <article className="card"><div className="card-title-row"><div className="card-title">Próximas contas a vencer</div><a className="card-link" href="/lancamentos?proximos=7">Ver todas →</a></div>{!upcoming.length?<p className="dashboard-empty">Nenhuma conta nos próximos 7 dias. 💛</p>:upcoming.map(item=><div className="transaction" key={item.id}><div className="transaction-icon">◷</div><div className="transaction-info"><div className="transaction-name">{item.description}</div><div className="transaction-meta">{dateBR(item.occurred_on)} · {item.visibility==="shared"?"💛 Compartilhada":"🔒 Pessoal"} {item.recurring_expense_id?"· 🔁":""}</div></div><div className="transaction-amount negative">{money.format(Number(item.amount))}</div></div>)}</article>
         </div>
       </div>
     </section>
