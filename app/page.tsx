@@ -12,20 +12,23 @@ export default async function Home() {
   if(!membership) redirect("/casal");
 
   const now=new Date();
-  const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);
-  const chartStart=new Date(now.getFullYear(),now.getMonth()-5,1).toISOString().slice(0,10);
-  const nextWeek=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7).toISOString().slice(0,10);
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(now);
+  const [localYear,localMonth,localDay]=today.split("-").map(Number);
+  const monthStart=`${localYear}-${String(localMonth).padStart(2,"0")}-01`;
+  const monthEnd=new Date(Date.UTC(localYear,localMonth,0)).toISOString().slice(0,10);
+  const chartStart=new Date(Date.UTC(localYear,localMonth-1-5,1)).toISOString().slice(0,10);
+  const nextWeek=new Date(Date.UTC(localYear,localMonth-1,localDay+7)).toISOString().slice(0,10);
   const [{data:monthRows},{data:recentRows},{data:upcomingRows},{count:members}] = await Promise.all([
-    supabase.from("financial_transactions").select("id,kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",now.toISOString().slice(0,10)),
+    supabase.from("financial_transactions").select("id,kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",today),
     supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,recurring_expense_id").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
-    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,recurring_expense_id").eq("couple_id",membership.couple_id).eq("kind","expense").eq("status","pending").gte("occurred_on",now.toISOString().slice(0,10)).lte("occurred_on",nextWeek).order("occurred_on",{ascending:true}),
+    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,recurring_expense_id").eq("couple_id",membership.couple_id).eq("kind","expense").eq("status","pending").gte("occurred_on",today).lte("occurred_on",nextWeek).order("occurred_on",{ascending:true}),
     supabase.from("couple_memberships").select("*",{count:"exact",head:true}).eq("couple_id",membership.couple_id)
   ]);
 
   const allRows=monthRows??[];
   const sharedExpenseIds = allRows.filter(x=>x.kind==="expense"&&x.visibility==="shared").map(x=>x.id);
   const {data:mySharedParts} = sharedExpenseIds.length ? await supabase.from("expense_shares").select("transaction_id,planned_amount").eq("member_user_id",user.id).in("transaction_id",sharedExpenseIds) : {data:[]};
-  const visibleMonth=allRows.filter(x=>x.occurred_on>=monthStart&&x.occurred_on<=now.toISOString().slice(0,10));
+  const visibleMonth=allRows.filter(x=>x.occurred_on>=monthStart&&x.occurred_on<=monthEnd);
   const incomes=visibleMonth.filter(x=>x.kind==="income"&&x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
   const personalExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid"&&x.visibility==="private"&&x.owner_user_id===user.id).reduce((s,x)=>s+Number(x.amount),0);
   const sharedExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid"&&x.visibility==="shared").reduce((s,x)=>s+Number(x.amount),0);
@@ -34,14 +37,14 @@ export default async function Home() {
 
   const balance=incomes-expenses;
   const chartMonths=Array.from({length:6},(_,i)=>{
-    const date=new Date(now.getFullYear(),now.getMonth()-5+i,1);
-    const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+    const date=new Date(Date.UTC(localYear,localMonth-1-5+i,1));
+    const key=date.getUTCFullYear()+"-"+String(date.getUTCMonth()+1).padStart(2,"0");
     const rows=allRows.filter(x=>String(x.occurred_on).startsWith(key)&&x.status==="paid");
-    return {label:date.toLocaleDateString("pt-BR",{month:"short"}).replace(".",""),income:rows.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0),expense:rows.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0)};
+    return {label:date.toLocaleDateString("pt-BR",{month:"short",timeZone:"UTC"}).replace(".",""),income:rows.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0),expense:rows.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0)};
   });
   const chartMax=Math.max(1,...chartMonths.flatMap(x=>[x.income,x.expense]));
   const firstName=user.user_metadata?.display_name?.split(" ")[0] || user.email?.split("@")[0] || "Olá";
-  const todayLabel=now.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+  const todayLabel=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",weekday:"long",day:"numeric",month:"long"}).format(now);
   const upcoming=upcomingRows??[];
 
   const cards=[
