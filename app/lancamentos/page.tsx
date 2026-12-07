@@ -85,7 +85,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
           <div className="launch-history-amount"><strong className={item.kind === "income" ? "income" : "expense"}>{item.kind === "income" ? "+" : "−"} {money.format(Number(item.amount))}</strong><span className={"launch-status " + (item.status === "paid" ? "is-paid" : "is-pending")}>{item.status === "paid" ? (item.kind === "income" ? "Recebido" : "Pago") : "Pendente"}</span></div>
           <div className="launch-history-actions">
             {item.kind === "expense" && item.status === "pending" && <form action={markTransactionPaid}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button mark-paid" type="submit">Marcar como paga</button></form>}
-            {item.owner_user_id===user.id && <form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button delete-launch" type="submit">Excluir</button></form>}
+            <form action={deleteTransaction}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button delete-launch" type="submit">Excluir</button></form>
           </div>
         </article>)}</div>}
     </section>
