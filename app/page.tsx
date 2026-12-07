@@ -54,7 +54,9 @@ export default async function Home() {
       <div className="nav-label">MENU PRINCIPAL</div>
       <nav className="nav">
         <a className="nav-item active" href="/"><span className="nav-icon">⌂</span>Visão geral</a>
-        <a className="nav-item" href="/lancamentos"><span className="nav-icon">⇄</span>Meus gastos</a>
+        <a className="nav-item" href="/lancamentos?scope=personal"><span className="nav-icon">🔒</span>Meus gastos</a>
+        <a className="nav-item" href="/lancamentos?scope=shared"><span className="nav-icon">💛</span>Nosso</a>
+        <a className="nav-item" href="/lancamentos?tipo=receita"><span className="nav-icon">↗</span>Receitas</a>
         <a className="nav-item" href="/acerto"><span className="nav-icon">✓</span>Acerto de contas</a>
         <a className="nav-item" href="/recorrentes"><span className="nav-icon">↻</span>Recorrentes</a>
         <a className="nav-item" href="/categorias"><span className="nav-icon">♡</span>Categorias</a>
