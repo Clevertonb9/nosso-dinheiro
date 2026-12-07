@@ -87,14 +87,23 @@ export async function markTransactionPaid(formData: FormData) {
     .select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
 
-  const { error } = await supabase.from("financial_transactions")
-    .update({ status: "paid", paid_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("couple_id", membership.couple_id)
-    .eq("kind", "expense")
-    .eq("status", "pending");
+  const { data: transaction } = await supabase.from("financial_transactions")
+    .select("id,recurring_expense_id").eq("id",id).eq("couple_id",membership.couple_id)
+    .eq("kind","expense").eq("status","pending").maybeSingle();
+  if (!transaction) redirect("/lancamentos?error=nao-foi-possivel-atualizar");
 
-  if (error) redirect("/lancamentos?error=nao-foi-possivel-atualizar");
+  if (transaction.recurring_expense_id) {
+    const { error } = await supabase.rpc("mark_recurring_expense_paid", {
+      p_recurring_expense_id: transaction.recurring_expense_id,
+    });
+    if (error) redirect("/lancamentos?error=nao-foi-possivel-atualizar");
+  } else {
+    const { error } = await supabase.from("financial_transactions")
+      .update({ status: "paid", paid_at: new Date().toISOString() })
+      .eq("id", id).eq("couple_id", membership.couple_id)
+      .eq("kind", "expense").eq("status", "pending");
+    if (error) redirect("/lancamentos?error=nao-foi-possivel-atualizar");
+  }
   redirect("/lancamentos?paid=1");
 }
 
