@@ -14,7 +14,7 @@ export default async function CategoriesPage({searchParams}:Props) {
   const {data:membership} = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
   if (!membership) redirect("/casal");
   const {data:categories} = await supabase.from("categories").select("id,name,kind,icon,color,created_by")
-    .eq("couple_id",membership.couple_id).order("name");
+    .eq("couple_id",membership.couple_id).eq("is_active",true).order("name");
   return <main className="transactions-page"><section className="transactions-wrap">
     <header className="transactions-topbar"><a className="auth-brand" href="/">💛 nosso <b>dinheiro</b></a><a className="transactions-back" href="/">← Início</a></header>
     <div className="transactions-heading"><div><div className="couple-kicker">PERSONALIZE SEU CANTINHO</div><h1>Categorias 💛</h1><p>Organize as opções de receitas e despesas do casal.</p></div></div>
