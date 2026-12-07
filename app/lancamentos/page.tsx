@@ -51,7 +51,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const {data:rows} = await rowsQuery;
   const [{ data: categories }, { data: members }] = await Promise.all([
     supabase.from("categories").select("id,name,kind,icon,color").eq("couple_id", membership.couple_id).eq("is_active",true).in("kind", [fixedKind ?? "expense", "both"]).order("name"),
-    supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", { ascending: true }),
+    supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", { ascending: true }).order("user_id", { ascending: true }),
   ]);
   const memberIds = (members ?? []).map((m) => m.user_id);
   const { data: memberProfiles } = memberIds.length ? await supabase.from("profiles").select("id,display_name").in("id", memberIds) : { data: [] };
