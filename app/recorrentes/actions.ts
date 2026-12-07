@@ -62,3 +62,19 @@ export async function markRecurringExpensePaid(formData: FormData) {
   if (error && !String(error.code).includes("23505")) redirect("/recorrentes?error=nao-salvou");
   redirect("/recorrentes?paid=1");
 }
+
+
+export async function deleteRecurringExpense(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) redirect("/recorrentes?error=nao-foi-possivel-excluir");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("couple_memberships")
+    .select("couple_id").eq("user_id", user.id).maybeSingle();
+  if (!membership) redirect("/casal");
+  const { error } = await supabase.from("recurring_expenses")
+    .delete().eq("id", id).eq("couple_id", membership.couple_id).eq("owner_user_id", user.id);
+  if (error) redirect("/recorrentes?error=nao-foi-possivel-excluir");
+  redirect("/recorrentes?deleted=1");
+}
