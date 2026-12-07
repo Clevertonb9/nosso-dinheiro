@@ -143,3 +143,25 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
   .launch-options-section, .launch-form-card, .launch-history-card { padding: 18px 15px; border-radius: 19px; }
 }
 @media (max-width: 390px) { .stat-value { font-size: 16px !important; } .quick-actions { gap: 7px; } }
+
+.launch-split-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.launch-split-grid label,.category-form label,.settlement-payment-form label,.settlement-filters label{display:grid;gap:7px;color:#786e50;font-size:12px;font-weight:900}
+.launch-split-grid input,.category-form input,.category-form select,.settlement-payment-form input,.settlement-payment-form select,.settlement-filters input,.settlement-filters select{width:100%;min-height:43px;padding:10px 12px;border:1.5px solid #eee5c7;border-radius:13px;background:#fffef8;color:#2b2b2b}
+.settlement-filters{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;gap:12px;align-items:end;margin-bottom:20px}
+.settlement-card{padding:17px 0;border-bottom:1px solid #f0e9d1;display:grid;gap:12px}
+.settlement-card>small{color:#8a8065;font-size:11px}
+.settlement-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.settlement-parts>div{display:grid;gap:5px;padding:12px;border-radius:14px;background:#fff8d6}
+.settlement-parts span,.settlement-payments span{font-size:11px;color:#786e50}
+.settlement-payments{display:grid;gap:7px}
+.settlement-payments>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.settlement-payment-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;padding:13px;background:#eaf4ff;border-radius:16px}
+.category-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.category-form label{display:grid}
+.category-list{display:grid}
+.category-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #f0e9d1}
+.category-dot{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:20px}
+.category-row>div:nth-child(2){display:grid;gap:3px;flex:1}
+.category-row small{color:#8a8065;font-size:11px}
+.category-actions{display:flex;gap:6px}
+@media(max-width:700px){.settlement-filters,.settlement-payment-form,.category-form,.launch-split-grid,.settlement-parts{grid-template-columns:1fr}.settlement-payment-form button{width:100%}.category-actions{flex-wrap:wrap}.settlement-filters button{width:100%}}
