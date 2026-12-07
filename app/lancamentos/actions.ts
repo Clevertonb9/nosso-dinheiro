@@ -3,6 +3,11 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
 export async function createTransaction(formData: FormData) {
   const salaryMode = formData.get("salary_mode") === "1";
   const fixedKind = String(formData.get("fixed_kind") ?? "");
@@ -10,16 +15,21 @@ export async function createTransaction(formData: FormData) {
     ? fixedKind
     : String(formData.get("kind") ?? "");
   const description = salaryMode ? "Salário" : String(formData.get("description") ?? "").trim();
-  const rawAmount = String(formData.get("amount") ?? "").trim().replace(",", ".");
-  const amount = Number(rawAmount);
+  const amount = Number(String(formData.get("amount") ?? "").trim().replace(",", "."));
   const occurredOn = String(formData.get("occurred_on") ?? "");
-  const status = String(formData.get("status") ?? "paid");
-  const visibility = salaryMode ? "private" : String(formData.get("visibility") ?? "shared");
+  const status = salaryMode ? "paid" : String(formData.get("status") ?? "paid");
+  const visibility = salaryMode || kind === "income" ? "private" : String(formData.get("visibility") ?? "private");
+  const categoryId = String(formData.get("category_id") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim();
+  const shareOne = Number(String(formData.get("share_one") ?? "0").replace(",", "."));
+  const shareTwo = Number(String(formData.get("share_two") ?? "0").replace(",", "."));
 
   if (!["income", "expense"].includes(kind) || !description || description.length > 160 ||
-      !Number.isFinite(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(occurredOn) ||
-      !["paid", "pending"].includes(status) || !["shared", "private"].includes(visibility)) {
+      !Number.isFinite(amount) || amount <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(occurredOn) ||
+      !["paid", "pending"].includes(status) || !["shared", "private"].includes(visibility) ||
+      (kind === "expense" && visibility === "shared" &&
+        (!Number.isFinite(shareOne) || !Number.isFinite(shareTwo) || shareOne < 0 || shareTwo < 0 ||
+         Math.round((shareOne + shareTwo) * 100) !== Math.round(amount * 100)))) {
     redirect("/lancamentos?error=dados-invalidos");
   }
 
@@ -28,27 +38,45 @@ export async function createTransaction(formData: FormData) {
   if (!user) redirect("/login");
 
   const { data: membership, error: membershipError } = await supabase
-    .from("couple_memberships")
-    .select("couple_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
+    .from("couple_memberships").select("couple_id")
+    .eq("user_id", user.id).maybeSingle();
   if (membershipError || !membership) redirect("/casal?error=espaco-nao-encontrado");
 
-  const { error } = await supabase.from("financial_transactions").insert({
+  const { data: members } = await supabase.from("couple_memberships")
+    .select("user_id,joined_at").eq("couple_id", membership.couple_id)
+    .order("joined_at", { ascending: true });
+
+  if (kind === "expense" && visibility === "shared" && (!members || members.length !== 2)) {
+    redirect("/lancamentos?error=casal-incompleto");
+  }
+
+  if (categoryId) {
+    const { data: category } = await supabase.from("categories")
+      .select("id,kind").eq("id", categoryId).eq("couple_id", membership.couple_id).maybeSingle();
+    if (!category || ![kind, "both"].includes(category.kind)) redirect("/lancamentos?error=categoria-invalida");
+  }
+
+  const { data: transaction, error } = await supabase.from("financial_transactions").insert({
     couple_id: membership.couple_id,
     owner_user_id: user.id,
-    kind,
-    description,
-    amount,
-    occurred_on: occurredOn,
-    status,
-    visibility,
+    category_id: categoryId,
+    kind, description, amount, occurred_on, status, visibility,
     notes: notes || (salaryMode ? "Renda individual" : null),
     paid_at: status === "paid" ? new Date().toISOString() : null,
-  });
+  }).select("id").single();
 
-  if (error) redirect("/lancamentos?error=nao-foi-possivel-salvar");
+  if (error || !transaction) redirect("/lancamentos?error=nao-foi-possivel-salvar");
+
+  if (kind === "expense" && visibility === "shared" && members?.length === 2) {
+    const { error: shareError } = await supabase.from("expense_shares").insert([
+      { couple_id: membership.couple_id, transaction_id: transaction.id, member_user_id: members[0].user_id, planned_amount: shareOne, created_by: user.id },
+      { couple_id: membership.couple_id, transaction_id: transaction.id, member_user_id: members[1].user_id, planned_amount: shareTwo, created_by: user.id },
+    ]);
+    if (shareError) {
+      await supabase.from("financial_transactions").delete().eq("id", transaction.id).eq("owner_user_id", user.id);
+      redirect("/lancamentos?error=nao-foi-possivel-salvar");
+    }
+  }
   redirect("/lancamentos?saved=1");
 }
 
