@@ -15,18 +15,21 @@ export default async function Home() {
   const chartStart=new Date(now.getFullYear(),now.getMonth()-5,1).toISOString().slice(0,10);
   const nextWeek=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7).toISOString().slice(0,10);
   const [{data:monthRows},{data:recentRows},{count:members}] = await Promise.all([
-    supabase.from("financial_transactions").select("kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",now.toISOString().slice(0,10)),
+    supabase.from("financial_transactions").select("id,kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",now.toISOString().slice(0,10)),
     supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
     supabase.from("couple_memberships").select("*",{count:"exact",head:true}).eq("couple_id",membership.couple_id)
   ]);
 
   const allRows=monthRows??[];
+  const sharedExpenseIds = allRows.filter(x=>x.kind==="expense"&&x.visibility==="shared").map(x=>x.id);
+  const {data:mySharedParts} = sharedExpenseIds.length ? await supabase.from("expense_shares").select("transaction_id,planned_amount").eq("member_user_id",user.id).in("transaction_id",sharedExpenseIds) : {data:[]};
   const visibleMonth=allRows.filter(x=>x.occurred_on>=monthStart&&x.occurred_on<=now.toISOString().slice(0,10));
   const incomes=visibleMonth.filter(x=>x.kind==="income"&&x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
-  const expenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
+  const personalExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid"&&x.visibility==="private"&&x.owner_user_id===user.id).reduce((s,x)=>s+Number(x.amount),0);
+  const sharedExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid"&&x.visibility==="shared").reduce((s,x)=>s+Number(x.amount),0);
+  const mySharedPaid=(mySharedParts??[]).filter(part=>visibleMonth.some(x=>x.id===part.transaction_id&&x.status==="paid")).reduce((s,x)=>s+Number(x.planned_amount),0);
+  const expenses=personalExpenses+mySharedPaid;
   const pendingExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="pending").reduce((s,x)=>s+Number(x.amount),0);
-  const salary=visibleMonth.filter(x=>x.kind==="income"&&x.status==="paid"&&x.visibility==="private"&&x.owner_user_id===user.id&&["salário","salario"].includes(String(x.description).trim().toLocaleLowerCase("pt-BR"))).reduce((s,x)=>s+Number(x.amount),0);
-  const salaryAvailable=salary-expenses;
   const balance=incomes-expenses;
   const chartMonths=Array.from({length:6},(_,i)=>{
     const date=new Date(now.getFullYear(),now.getMonth()-5+i,1);
@@ -51,7 +54,10 @@ export default async function Home() {
       <div className="nav-label">MENU PRINCIPAL</div>
       <nav className="nav">
         <a className="nav-item active" href="/"><span className="nav-icon">⌂</span>Visão geral</a>
-        <a className="nav-item" href="/lancamentos"><span className="nav-icon">⇄</span>Lançamentos</a>
+        <a className="nav-item" href="/lancamentos"><span className="nav-icon">⇄</span>Meus gastos</a>
+        <a className="nav-item" href="/acerto"><span className="nav-icon">✓</span>Acerto de contas</a>
+        <a className="nav-item" href="/recorrentes"><span className="nav-icon">↻</span>Recorrentes</a>
+        <a className="nav-item" href="/categorias"><span className="nav-icon">♡</span>Categorias</a>
         <a className="nav-item" href="/casal"><span className="nav-icon">◎</span>Espaço do casal</a>
       </nav>
       <div className="sidebar-bottom"><div className="nav-label">PREFERÊNCIAS</div><nav className="nav"><a className="nav-item" href="/casal"><span className="nav-icon">⚙</span>Configurações</a></nav></div>
@@ -60,7 +66,6 @@ export default async function Home() {
       <header className="topbar"><div><div className="eyebrow">{todayLabel}</div><h1>Visão geral</h1></div><div className="top-actions"><div className="avatar-pair"><div className="avatar one">{firstName.slice(0,1).toUpperCase()}</div><div className="avatar two">{members===2?"♥":"+"}</div></div></div></header>
       <div className="welcome"><h1>Olá, {firstName}! 👋</h1><p>Acompanhe a saúde financeira do espaço de vocês.</p></div>
       <div className="grid stats">{cards.map(card=><article className="card" key={card.label}><div className="stat-head"><span>{card.label}</span><span className="stat-icon">{card.icon}</span></div><div className="stat-value">{card.value}</div><div className="stat-foot">{card.note}</div></article>)}</div>
-      <div className="card salary-card" style={{marginBottom:20}}><div className="card-title-row"><div><div className="eyebrow">RENDA INDIVIDUAL</div><div className="card-title">Saldo disponível do salário</div></div><span className="stat-icon">🔒</span></div><div className="stat-value">{money.format(salaryAvailable)}</div><div className="stat-foot">Salário original: {money.format(salary)} · Despesas pagas neste mês: {money.format(expenses)}. O registro do salário não é alterado.</div></div>
       <div className="grid content-grid">
         <div className="grid">
           <article className="card balance-card"><div className="balance-label">Resultado financeiro do mês</div><div className="balance-value">{money.format(balance)}</div><div className="balance-foot"><span>{balance>=0?"↗":"↘"}</span><span>Considera apenas receitas e despesas pagas</span></div></article>
