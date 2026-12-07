@@ -186,3 +186,15 @@ h1 { font-size: 22px !important; font-weight: 900 !important; }
 .profile-color-grid label span{width:34px;height:34px;display:block;border:3px solid white;border-radius:50%;box-shadow:0 0 0 1px #e5ddc4;cursor:pointer}
 .profile-color-grid label input:checked+span{box-shadow:0 0 0 3px #d4a900}
 @media(max-width:650px){.profile-animal-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+
+.category-edit{display:grid;gap:7px}
+.category-edit summary{cursor:pointer;color:#7e6a22;font-size:11px;font-weight:900}
+.category-edit form{display:grid;gap:6px;min-width:170px}
+.category-edit input,.category-edit select{width:100%;min-height:34px;border:1px solid #eee5c7;border-radius:9px;padding:6px 8px;background:#fffef8}
+.chart-category-row{display:grid;grid-template-columns:130px minmax(60px,1fr) auto;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f3ecd5;font-size:12px}
+.chart-category-row>div,.chart-month-row>div{height:9px;border-radius:20px;background:#f4f0df;overflow:hidden}
+.chart-category-row i,.chart-month-row i{display:block;height:100%;border-radius:20px}
+.chart-month-row{display:grid;grid-template-columns:52px minmax(40px,1fr) minmax(40px,1fr) 145px;gap:10px;align-items:center;padding:9px 0;font-size:11px}
+.chart-month-row>div:first-of-type i{background:#6CB4EE}.chart-month-row>div:nth-of-type(2) i{background:#FF9FB2}
+@media(max-width:650px){.chart-month-row{grid-template-columns:38px minmax(30px,1fr) minmax(30px,1fr);}.chart-month-row small{grid-column:2/-1}.chart-category-row{grid-template-columns:100px minmax(40px,1fr) auto}}
