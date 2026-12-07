@@ -21,9 +21,15 @@ export default async function RecurringPage({searchParams}:Props) {
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id",membership.couple_id).order("joined_at",{ascending:true}).order("user_id",{ascending:true}),
     supabase.from("financial_transactions").select("id,recurring_expense_id,recurring_income_id,occurred_on,due_date").eq("couple_id",membership.couple_id).eq("status","pending").or("recurring_expense_id.not.is.null,recurring_income_id.not.is.null"),
   ]);
-  let recentQuery=supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,recurring_expense_id,recurring_income_id").eq("couple_id",membership.couple_id);
-  recentQuery=tab==="despesas"?recentQuery.eq("kind","expense").not("recurring_expense_id","is",null):recentQuery.eq("kind","income").not("recurring_income_id","is",null);
-  const {data:recentRows}=await recentQuery.order("created_at",{ascending:false}).limit(8);
+  type RecentRow={id:string;kind:string;description:string;amount:number;occurred_on:string;status:string;recurring_expense_id:string|null;recurring_income_id:string|null};
+  let recentRows:RecentRow[]=[];
+  if(tab==="despesas"){
+    const {data}=await supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,recurring_expense_id,recurring_income_id").eq("couple_id",membership.couple_id).eq("kind","expense").not("recurring_expense_id","is",null).order("created_at",{ascending:false}).limit(8);
+    recentRows=(data??[]) as RecentRow[];
+  }else{
+    const {data}=await supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,recurring_expense_id,recurring_income_id").eq("couple_id",membership.couple_id).eq("kind","income").not("recurring_income_id","is",null).order("created_at",{ascending:false}).limit(8);
+    recentRows=(data??[]) as RecentRow[];
+  }
   const memberIds=(members??[]).map(m=>m.user_id);
   const {data:profiles}=memberIds.length?await supabase.from("profiles").select("id,display_name").in("id",memberIds):{data:[]};
   const memberNames=memberIds.map((id,i)=>profiles?.find(p=>p.id===id)?.display_name||`Pessoa ${i+1}`);
