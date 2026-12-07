@@ -13,7 +13,7 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
   const { data: expenses } = await supabase.from("recurring_expenses")
-    .select("id,description,amount,due_day,visibility,status,notes")
+    .select("id,owner_user_id,description,amount,due_day,visibility,status,notes")
     .eq("couple_id", membership.couple_id).order("due_day", { ascending: true });
   return <main className="transactions-page"><section className="transactions-wrap">
     <a className="auth-brand" href="/"><span className="brand-mark">N</span> nosso <b>dinheiro</b></a>
@@ -38,7 +38,7 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
             <div className="real-transaction-icon expense">↻</div>
             <div className="real-transaction-info" style={{ flex: 1, minWidth: 0 }}>
               <strong>{item.description}</strong><span>{money.format(Number(item.amount))} · Vence todo dia {item.due_day} · {item.visibility === "private" ? "Privada" : "Compartilhada"}</span>
-              <form action={saveRecurringExpense} className="auth-form transaction-form" style={{ marginTop: 14 }}>
+              {item.owner_user_id === user.id ? <form action={saveRecurringExpense} className="auth-form transaction-form" style={{ marginTop: 14 }}>
                 <input type="hidden" name="id" value={item.id} />
                 <label>Descrição</label><input name="description" defaultValue={item.description} maxLength={160} required />
                 <label>Valor mensal (R$)</label><input name="amount" type="number" min="0.01" step="0.01" defaultValue={Number(item.amount)} required />
@@ -47,7 +47,7 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
                 <label>Situação</label><select name="status" defaultValue={item.status}><option value="active">Ativa</option><option value="paused">Pausada</option><option value="cancelled">Cancelada</option></select>
                 <label>Observações</label><textarea name="notes" rows={2} defaultValue={item.notes ?? ""} />
                 <button className="auth-submit" type="submit">Salvar alterações <span>→</span></button>
-              </form>
+              </form> : <p>Esta recorrência foi cadastrada pela outra pessoa e só pode ser alterada por ela.</p>}
             </div>
           </article>)}</div>}
       </section>
