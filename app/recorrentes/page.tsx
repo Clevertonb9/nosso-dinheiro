@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { markRecurringExpensePaid, saveRecurringExpense } from "./actions";
+import { deleteRecurringExpense, markRecurringExpensePaid, saveRecurringExpense } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; paid?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; paid?: string; deleted?: string }> };
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export default async function RecurringExpensesPage({ searchParams }: Props) {
@@ -24,9 +24,10 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
   return <main className="transactions-page"><section className="transactions-wrap">
     <a className="auth-brand" href="/"><span className="brand-mark">N</span> nosso <b>dinheiro</b></a>
     <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO FINANCEIRA</div><h1>Despesas recorrentes</h1><p>Cadastre e atualize contas que se repetem todos os meses.</p></div><a className="transactions-back" href="/">← Dashboard</a></div>
-    {params.error && <div className="auth-alert error">{params.error === "dados-invalidos" ? "Confira os campos informados." : "Não foi possível salvar. Tente novamente."}</div>}
+    {params.error && <div className="auth-alert error">{params.error === "dados-invalidos" ? "Confira os campos informados." : params.error === "nao-foi-possivel-excluir" ? "Não foi possível excluir esta conta." : "Não foi possível salvar. Tente novamente."}</div>}
     {params.saved && <div className="auth-alert success">Despesa recorrente salva com sucesso.</div>}
     {params.paid && <div className="auth-alert success">Pagamento deste mês registrado.</div>}
+    {params.deleted && <div className="auth-alert success">Conta recorrente excluída com sucesso.</div>}
     <div className="transactions-layout">
       <section className="couple-box"><div className="couple-box-label">NOVA DESPESA</div><h2>Adicionar recorrência</h2>
         <form action={saveRecurringExpense} className="auth-form transaction-form">
