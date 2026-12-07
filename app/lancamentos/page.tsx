@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createTransaction, deleteTransaction, markTransactionPaid } from "./actions";
 
-type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string }> };
+type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string; paid?: string; tipo?: string; modo?: string; scope?: string; proximos?: string }> };
 const errors: Record<string, string> = {
   "dados-invalidos": "Confira os campos e a divisão: a soma das partes precisa ser igual ao total.",
   "casal-incompleto": "Vincule a segunda pessoa antes de criar uma despesa compartilhada.",
@@ -16,14 +16,33 @@ const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL
 export default async function TransactionsPage({ searchParams }: Props) {
   const params = await searchParams;
   const salaryMode = params.tipo === "salario";
-  const chooserMode = !salaryMode && !params.tipo && !params.modo;
+  const upcomingMode = params.proximos === "7";
+  const scopeMode = params.scope === "personal" || params.scope === "shared";
+  const listMode = upcomingMode || scopeMode;
+  const chooserMode = !salaryMode && !params.tipo && !params.modo && !listMode;
   const fixedKind = salaryMode || params.tipo === "receita" ? "income" : params.modo === "avulso" || params.tipo === "despesa" ? "expense" : null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id", user.id).maybeSingle();
   if (!membership) redirect("/casal");
-  const { data: rows } = await supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id").eq("couple_id", membership.couple_id).order("occurred_on", { ascending: false }).limit(50);
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Sao_Paulo"}).format(new Date());
+  const [year,month,day] = today.split("-").map(Number);
+  const nextWeek = new Date(Date.UTC(year,month-1,day+7)).toISOString().slice(0,10);
+  let rowsQuery = supabase.from("financial_transactions")
+    .select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id")
+    .eq("couple_id",membership.couple_id);
+  if (fixedKind) rowsQuery = rowsQuery.eq("kind",fixedKind);
+  if (params.scope === "personal") rowsQuery = rowsQuery.eq("visibility","private").eq("owner_user_id",user.id);
+  if (params.scope === "shared") rowsQuery = rowsQuery.eq("visibility","shared");
+  if (upcomingMode) {
+    rowsQuery = rowsQuery.eq("kind","expense").eq("status","pending")
+      .gte("occurred_on",today).lte("occurred_on",nextWeek)
+      .order("occurred_on",{ascending:true});
+  } else {
+    rowsQuery = rowsQuery.order("occurred_on",{ascending:false}).limit(50);
+  }
+  const {data:rows} = await rowsQuery;
   const [{ data: categories }, { data: members }] = await Promise.all([
     supabase.from("categories").select("id,name,kind,icon,color").eq("couple_id", membership.couple_id).eq("is_active",true).in("kind", [fixedKind ?? "expense", "both"]).order("name"),
     supabase.from("couple_memberships").select("user_id,joined_at").eq("couple_id", membership.couple_id).order("joined_at", { ascending: true }),
@@ -56,7 +75,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
         <a className="launch-option income-option" href="/lancamentos?tipo=receita"><span className="launch-option-icon">＋</span><span className="launch-option-copy"><strong>Outra receita</strong><small>Renda extra, reembolso ou recebimento.</small></span><span className="launch-option-arrow">→</span></a>
         <a className="launch-option salary-option" href="/lancamentos?tipo=salario"><span className="launch-option-icon">▤</span><span className="launch-option-copy"><strong>Meu salário</strong><small>Registre sua renda individual e privada.</small></span><span className="launch-option-arrow">→</span></a>
       </div>
-    </section> : <section className="launch-form-card">
+    </section> : !listMode && <section className="launch-form-card">
       <div className="launch-form-heading"><div className="launch-form-symbol">{salaryMode ? "▤" : fixedKind === "income" ? "＋" : "−"}</div><div><span className="couple-box-label">{salaryMode ? "RENDA INDIVIDUAL" : fixedKind === "income" ? "ENTRADA DE DINHEIRO" : "SAÍDA DE DINHEIRO"}</span><h2>{salaryMode ? "Adicionar meu salário" : fixedKind === "income" ? "Adicionar receita" : "Adicionar despesa avulsa"}</h2></div></div>
       {salaryMode && <p className="salary-private-note">🔒 Este registro é individual e fica visível somente para você.</p>}
       <form action={createTransaction} className="auth-form transaction-form launch-form">
@@ -77,8 +96,8 @@ export default async function TransactionsPage({ searchParams }: Props) {
     </section>}
 
     <section className="launch-history-card">
-      <div className="launch-history-heading"><div><span className="couple-box-label">ACOMPANHAMENTO</span><h2>Histórico de movimentações</h2><p>Seus últimos 50 lançamentos, do mais recente ao mais antigo.</p></div><span className="launch-count">{rows?.length ?? 0} registros</span></div>
-      {!rows?.length ? <div className="launch-empty"><span>↗</span><strong>Nenhuma movimentação por enquanto</strong><p>Quando você adicionar uma receita ou despesa, ela aparecerá aqui.</p></div> :
+      <div className="launch-history-heading"><div><span className="couple-box-label">ACOMPANHAMENTO</span><h2>{upcomingMode?"Contas dos próximos 7 dias":"Histórico de movimentações"}</h2><p>{upcomingMode?"Despesas pessoais suas e despesas compartilhadas, organizadas por vencimento.":"Seus últimos 50 lançamentos, do mais recente ao mais antigo."}</p></div><span className="launch-count">{rows?.length ?? 0} registros</span></div>
+      {!rows?.length ? <div className="launch-empty"><span>↗</span><strong>{upcomingMode?"Nenhuma conta nos próximos 7 dias. 💛":"Nenhuma movimentação por enquanto"}</strong><p>{upcomingMode?"Quando houver uma despesa próxima do vencimento, ela aparecerá aqui.":"Quando você adicionar uma receita ou despesa, ela aparecerá aqui."}</p></div> :
         <div className="launch-history-list">{rows.map((item) => <article className="launch-history-item" key={item.id}>
           <div className={"launch-history-icon " + (item.kind === "income" ? "income" : "expense")}>{item.kind === "income" ? "↗" : "↘"}</div>
           <div className="launch-history-info"><strong>{item.description}</strong><span>{new Date(item.occurred_on + "T12:00:00").toLocaleDateString("pt-BR")} <i>·</i> {item.visibility === "private" ? "Privado" : "Compartilhado"}</span>{item.notes && <small>{item.notes}</small>}</div>
