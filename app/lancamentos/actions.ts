@@ -20,7 +20,7 @@ export async function createTransaction(formData: FormData) {
   const shareTwo = Number(String(formData.get("share_two") ?? "0").replace(",", "."));
 
   if (!["income", "expense"].includes(kind) || !description || description.length > 160 ||
-      !Number.isFinite(amount) || amount <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(occurredOn) ||
+      !Number.isFinite(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(occurredOn) ||
       !["paid", "pending"].includes(status) || !["shared", "private"].includes(visibility) ||
       (kind === "expense" && visibility === "shared" &&
         (!Number.isFinite(shareOne) || !Number.isFinite(shareTwo) || shareOne < 0 || shareTwo < 0 ||
