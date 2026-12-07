@@ -35,7 +35,7 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const [year,month,day] = today.split("-").map(Number);
   const nextWeek = new Date(Date.UTC(year,month-1,day+7)).toISOString().slice(0,10);
   let rowsQuery = supabase.from("financial_transactions")
-    .select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id")
+    .select("id,kind,description,amount,occurred_on,status,visibility,notes,owner_user_id,category_id")
     .eq("couple_id",membership.couple_id);
   if (fixedKind) rowsQuery = rowsQuery.eq("kind",fixedKind);
   if (scopeMode) rowsQuery = rowsQuery.eq("kind","expense");
@@ -56,6 +56,12 @@ export default async function TransactionsPage({ searchParams }: Props) {
   const memberIds = (members ?? []).map((m) => m.user_id);
   const { data: memberProfiles } = memberIds.length ? await supabase.from("profiles").select("id,display_name").in("id", memberIds) : { data: [] };
   const memberNames = memberIds.map((id, index) => memberProfiles?.find((profile) => profile.id === id)?.display_name || `Pessoa ${index + 1}`);
+  const categoryIds=[...new Set((rows??[]).map(item=>item.category_id).filter(Boolean))] as string[];
+  const sharedRowIds=(rows??[]).filter(item=>item.kind==="expense"&&item.visibility==="shared").map(item=>item.id);
+  const [{data:rowCategories},{data:rowShares}]=await Promise.all([
+    categoryIds.length?supabase.from("categories").select("id,name,icon").in("id",categoryIds):Promise.resolve({data:[]}),
+    sharedRowIds.length?supabase.from("expense_shares").select("transaction_id,member_user_id,planned_amount").in("transaction_id",sharedRowIds):Promise.resolve({data:[]})
+  ]);
 
   const title = upcomingMode ? "Próximas contas a vencer" : params.scope === "personal" ? "Meus gastos 🔒" : params.scope === "shared" ? "Nosso 💛" : salaryMode ? "Meu salário" : fixedKind === "income" ? "Receitas" : fixedKind === "expense" ? "Despesa avulsa" : "Lançamentos";
   const subtitle = upcomingMode ? "Despesas pendentes com vencimento entre hoje e os próximos sete dias." : params.scope === "personal" ? "Somente suas despesas pessoais. Os gastos pessoais do parceiro não aparecem." : params.scope === "shared" ? "Despesas que pertencem aos dois e podem ser vistas por ambos." : salaryMode ? "Registre sua renda individual com privacidade." : fixedKind === "income" ? "Suas receitas individuais, visíveis somente para você." : fixedKind === "expense" ? "Registre um gasto único, sem repetição mensal." : "Organize as entradas e saídas do dinheiro do casal.";
@@ -119,7 +125,10 @@ export default async function TransactionsPage({ searchParams }: Props) {
       {!rows?.length ? <div className="launch-empty"><span>↗</span><strong>{upcomingMode?"Nenhuma conta nos próximos 7 dias. 💛":"Nenhuma movimentação por enquanto"}</strong><p>{upcomingMode?"Quando houver uma despesa próxima do vencimento, ela aparecerá aqui.":"Quando você adicionar uma receita ou despesa, ela aparecerá aqui."}</p></div> :
         <div className="launch-history-list">{rows.map((item) => <article className="launch-history-item" key={item.id}>
           <div className={"launch-history-icon " + (item.kind === "income" ? "income" : "expense")}>{item.kind === "income" ? "↗" : "↘"}</div>
-          <div className="launch-history-info"><strong>{item.description}</strong><span>{new Date(item.occurred_on + "T12:00:00").toLocaleDateString("pt-BR")} <i>·</i> {item.visibility === "private" ? "Privado" : "Compartilhado"}</span>{item.notes && <small>{item.notes}</small>}</div>
+          <div className="launch-history-info"><strong>{item.description}</strong><span>{new Date(item.occurred_on + "T12:00:00").toLocaleDateString("pt-BR")} <i>·</i> {item.visibility === "private" ? "Privado" : "Compartilhado"}</span>
+          {(rowCategories??[]).find(category=>category.id===item.category_id)&&<small>{(rowCategories??[]).find(category=>category.id===item.category_id)?.icon} {(rowCategories??[]).find(category=>category.id===item.category_id)?.name}</small>}
+          {item.kind==="expense"&&item.visibility==="shared"&&(rowShares??[]).some(part=>part.transaction_id===item.id)&&<small>Divisão: {(rowShares??[]).filter(part=>part.transaction_id===item.id).map(part=>`${memberProfiles?.find(profile=>profile.id===part.member_user_id)?.display_name??"Pessoa"} ${money.format(Number(part.planned_amount))}`).join(" • ")} de {money.format(Number(item.amount))}</small>}
+          {item.notes && <small>{item.notes}</small>}</div>
           <div className="launch-history-amount"><strong className={item.kind === "income" ? "income" : "expense"}>{item.kind === "income" ? "+" : "−"} {money.format(Number(item.amount))}</strong><span className={"launch-status " + (item.status === "paid" ? "is-paid" : "is-pending")}>{item.status === "paid" ? (item.kind === "income" ? "Recebido" : "Pago") : "Pendente"}</span></div>
           <div className="launch-history-actions">
             {item.kind === "expense" && item.status === "pending" && <form action={markTransactionPaid}><input type="hidden" name="id" value={item.id} /><button className="launch-action-button mark-paid" type="submit">Marcar como paga</button></form>}
