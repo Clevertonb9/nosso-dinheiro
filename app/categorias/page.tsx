@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ export default async function CategoriesPage({searchParams}:Props) {
   const {data:categories} = await supabase.from("categories").select("id,name,kind,icon,color,created_by")
     .eq("couple_id",membership.couple_id).eq("is_active",true).order("name");
   return <main className="transactions-page"><section className="transactions-wrap">
-    <header className="transactions-topbar"><a className="auth-brand" href="/">💛 nosso <b>dinheiro</b></a><a className="transactions-back" href="/">← Início</a></header>
+    <header className="transactions-topbar"><Link className="auth-brand" href="/">💛 nosso <b>dinheiro</b></Link><Link className="transactions-back" href="/">← Início</Link></header>
     <div className="transactions-heading"><div><div className="couple-kicker">PERSONALIZE SEU CANTINHO</div><h1>Categorias 💛</h1><p>Organize as opções de receitas e despesas do casal.</p></div></div>
     {params.error && <div className="auth-alert error">{params.error==="dados-invalidos"?"Confira nome, emoji, cor e tipo.":"Não foi possível concluir a alteração."}</div>}
     {params.saved && <div className="auth-alert success">Categoria salva.</div>}{params.deleted && <div className="auth-alert success">Categoria excluída. Os lançamentos antigos continuam preservados.</div>}
