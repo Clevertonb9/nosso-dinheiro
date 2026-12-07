@@ -69,7 +69,6 @@ export async function saveRecurringExpense(formData: FormData) {
     await supabase.from("financial_transactions").update({
       description,
       amount,
-      visibility,
       notes: notes || `Despesa recorrente · vence todo dia ${dueDay}`,
     }).eq("recurring_expense_id", id).eq("couple_id", membership.couple_id).eq("status", "pending");
   } else {
