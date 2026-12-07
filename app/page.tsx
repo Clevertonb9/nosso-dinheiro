@@ -58,9 +58,10 @@ export default async function Home() {
         <a className="nav-item" href="/acerto"><span className="nav-icon">✓</span>Acerto de contas</a>
         <a className="nav-item" href="/recorrentes"><span className="nav-icon">↻</span>Recorrentes</a>
         <a className="nav-item" href="/categorias"><span className="nav-icon">♡</span>Categorias</a>
+        <a className="nav-item" href="/graficos"><span className="nav-icon">▥</span>Gráficos</a>
         <a className="nav-item" href="/casal"><span className="nav-icon">◎</span>Espaço do casal</a>
       </nav>
-      <div className="sidebar-bottom"><div className="nav-label">PREFERÊNCIAS</div><nav className="nav"><a className="nav-item" href="/casal"><span className="nav-icon">⚙</span>Configurações</a></nav></div>
+      <div className="sidebar-bottom"><div className="nav-label">PREFERÊNCIAS</div><nav className="nav"><a className="nav-item" href="/perfil"><span className="nav-icon">🐤</span>Meu perfil</a><a className="nav-item" href="/casal"><span className="nav-icon">⚙</span>Configurações</a></nav></div>
     </aside>
     <section className="main">
       <header className="topbar"><div><div className="eyebrow">{todayLabel}</div><h1>Visão geral</h1></div><div className="top-actions"><div className="avatar-pair"><div className="avatar one">{firstName.slice(0,1).toUpperCase()}</div><div className="avatar two">{members===2?"♥":"+"}</div></div></div></header>
