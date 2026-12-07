@@ -114,3 +114,42 @@ export async function deleteRecurringExpense(formData: FormData) {
   if (error) redirect("/recorrentes?error=nao-foi-possivel-excluir");
   redirect("/recorrentes?deleted=1");
 }
+
+
+export async function saveRecurringIncome(formData: FormData) {
+  const description = String(formData.get("description") ?? "").trim();
+  const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
+  const paymentDay = Number(formData.get("payment_day"));
+  const frequency = String(formData.get("frequency") ?? "monthly");
+  const startsOn = String(formData.get("starts_on") ?? new Date().toISOString().slice(0,10));
+  if (!description || description.length > 160 || !Number.isFinite(amount) || amount <= 0 ||
+      !Number.isInteger(paymentDay) || paymentDay < 1 || paymentDay > 31 ||
+      !["weekly","monthly","yearly"].includes(frequency) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn)) {
+    redirect("/recorrentes?tab=receitas&error=dados-invalidos");
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
+  if (!membership) redirect("/casal");
+  const { error } = await supabase.from("recurring_incomes").insert({
+    couple_id:membership.couple_id, owner_user_id:user.id, description, amount,
+    payment_day:paymentDay, frequency, starts_on:startsOn, status:"active"
+  });
+  if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  redirect("/recorrentes?tab=receitas&saved=1");
+}
+
+export async function updateRecurringIncomeStatus(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!id || !["active","paused","cancelled"].includes(status)) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
+  if (!membership) redirect("/casal");
+  const { error } = await supabase.from("recurring_incomes").update({status}).eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
+  if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  redirect("/recorrentes?tab=receitas&saved=1");
+}
