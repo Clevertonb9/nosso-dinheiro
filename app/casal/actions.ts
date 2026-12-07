@@ -11,7 +11,7 @@ export async function createCouple(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data, error } = await supabase.rpc("create_couple", { p_name: name });
+  const { error } = await supabase.rpc("create_couple", { p_name: name });
   if (error) redirect("/casal?error=nao-foi-possivel-criar");
   redirect("/casal?created=1");
 }
