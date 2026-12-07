@@ -77,6 +77,6 @@ export default async function SettlementsPage({ searchParams }: Props) {
       })}</div>
       {!records.length && <p className="empty-transactions">Nenhuma despesa compartilhada encontrada neste filtro. 💛</p>}
     </section>
-  </section><MobileNav active=settlement/>
+  </section><MobileNav active="settlement"/>
   </main>;
 }
