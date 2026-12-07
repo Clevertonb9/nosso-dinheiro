@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -49,7 +50,7 @@ export default async function SettlementsPage({ searchParams }: Props) {
   };
 
   return <main className="transactions-page"><section className="transactions-wrap">
-    <header className="transactions-topbar"><a className="auth-brand" href="/">💛 nosso <b>dinheiro</b></a><a className="transactions-back" href="/">← Início</a></header>
+    <header className="transactions-topbar"><Link className="auth-brand" href="/">💛 nosso <b>dinheiro</b></Link><Link className="transactions-back" href="/">← Início</Link></header>
     <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO DO CASAL</div><h1>Acerto de contas 💛</h1><p>Só despesas compartilhadas. Despesas pessoais, receitas e salário nunca entram.</p></div></div>
     {params.error && <div className="auth-alert error">{errors[params.error] ?? "Ocorreu um erro."}</div>}
     {params.saved && <div className="auth-alert success">Pagamento confirmado e registrado.</div>}
