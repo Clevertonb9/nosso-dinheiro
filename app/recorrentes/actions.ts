@@ -161,7 +161,7 @@ export async function deleteRecurringExpense(formData: FormData) {
   const {data:membership}=await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
   if(!membership) redirect("/casal");
   const {error:pendingError}=await supabase.from("financial_transactions").delete()
-    .eq("recurring_expense_id",id).eq("couple_id",membership.couple_id).eq("status","pending").eq("owner_user_id",user.id);
+    .eq("recurring_expense_id",id).eq("couple_id",membership.couple_id).eq("status","pending");
   if(pendingError) redirect("/recorrentes?error=nao-salvou");
   const {error}=await supabase.from("recurring_expenses").update({status:"cancelled"})
     .eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
