@@ -58,7 +58,7 @@ export default async function RecurringExpensesPage({ searchParams }: Props) {
                 <label>Situação</label><select name="status" defaultValue={item.status}><option value="active">Ativa</option><option value="paused">Pausada</option><option value="cancelled">Cancelada</option></select>
                 <label>Observações</label><textarea name="notes" rows={2} defaultValue={item.notes ?? ""} />
                 <button className="auth-submit" type="submit">Salvar alterações <span>→</span></button>
-              </form></> : <p>Esta recorrência foi cadastrada pela outra pessoa e só pode ser alterada por ela.</p>}
+              </form><form action={deleteRecurringExpense} style={{ marginTop: 10 }}><input type="hidden" name="id" value={item.id} /><button type="submit" className="transactions-back" style={{ cursor: "pointer", border: "1px solid rgba(255,100,100,.35)", color: "#ff8585", background: "transparent" }}>Excluir conta recorrente</button></form></> : <p>Esta recorrência foi cadastrada pela outra pessoa e só pode ser alterada por ela.</p>}
             </div>
           </article>)}</div>}
       </section>
