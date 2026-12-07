@@ -154,21 +154,20 @@ export async function markRecurringExpensePaid(formData: FormData) {
 
 
 export async function deleteRecurringExpense(formData: FormData) {
-  const id = String(formData.get("id") ?? "").trim();
-  if (!id) redirect("/recorrentes?error=nao-foi-possivel-excluir");
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: membership } = await supabase.from("couple_memberships")
-    .select("couple_id").eq("user_id", user.id).maybeSingle();
-  if (!membership) redirect("/casal");
-  await supabase.from("financial_transactions").delete().eq("recurring_expense_id",id).eq("couple_id",membership.couple_id).eq("status","pending");
-  const { error } = await supabase.from("recurring_expenses")
-    .delete().eq("id", id).eq("couple_id", membership.couple_id).eq("owner_user_id", user.id);
-  if (error) redirect("/recorrentes?error=nao-foi-possivel-excluir");
+  const id=String(formData.get("id")??"");
+  const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) redirect("/login");
+  const {data:membership}=await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
+  if(!membership) redirect("/casal");
+  const {error:pendingError}=await supabase.from("financial_transactions").delete()
+    .eq("recurring_expense_id",id).eq("couple_id",membership.couple_id).eq("status","pending").eq("owner_user_id",user.id);
+  if(pendingError) redirect("/recorrentes?error=nao-salvou");
+  const {error}=await supabase.from("recurring_expenses").update({status:"cancelled"})
+    .eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
+  if(error) redirect("/recorrentes?error=nao-salvou");
   redirect("/recorrentes?deleted=1");
 }
-
 
 export async function saveRecurringIncome(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
@@ -247,15 +246,18 @@ export async function updateRecurringExpenseStatus(formData: FormData) {
 }
 
 export async function deleteRecurringIncome(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: membership } = await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
-  if (!membership) redirect("/casal");
-  await supabase.from("financial_transactions").delete().eq("recurring_income_id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id).eq("status","pending");
-  const { error } = await supabase.from("recurring_incomes").delete().eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
-  if (error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  const id=String(formData.get("id")??"");
+  const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) redirect("/login");
+  const {data:membership}=await supabase.from("couple_memberships").select("couple_id").eq("user_id",user.id).maybeSingle();
+  if(!membership) redirect("/casal");
+  const {error:pendingError}=await supabase.from("financial_transactions").delete()
+    .eq("recurring_income_id",id).eq("couple_id",membership.couple_id).eq("status","pending").eq("owner_user_id",user.id);
+  if(pendingError) redirect("/recorrentes?tab=receitas&error=nao-salvou");
+  const {error}=await supabase.from("recurring_incomes").update({status:"cancelled"})
+    .eq("id",id).eq("couple_id",membership.couple_id).eq("owner_user_id",user.id);
+  if(error) redirect("/recorrentes?tab=receitas&error=nao-salvou");
   redirect("/recorrentes?tab=receitas&deleted=1");
 }
 
