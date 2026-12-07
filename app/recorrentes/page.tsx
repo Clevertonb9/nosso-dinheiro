@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ export default async function RecurringPage({searchParams}:Props) {
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date());
   const freq=(f:string)=>f==="weekly"?"Semanal":f==="yearly"?"Anual":"Mensal";
   return <main className="transactions-page"><section className="transactions-wrap">
-    <header className="transactions-topbar"><a className="auth-brand" href="/">💛 nosso <b>dinheiro</b></a><a className="transactions-back" href="/">← Início</a></header>
+    <header className="transactions-topbar"><Link className="auth-brand" href="/">💛 nosso <b>dinheiro</b></Link><Link className="transactions-back" href="/">← Início</Link></header>
     <div className="transactions-heading"><div><div className="couple-kicker">ORGANIZAÇÃO FINANCEIRA</div><h1>Recorrentes 🔁</h1><p>Suas despesas e receitas que se repetem.</p></div></div>
     <nav className="recurring-tabs"><a className={tab==="despesas"?"active":""} href="/recorrentes">Despesas recorrentes</a><a className={tab==="receitas"?"active":""} href="/recorrentes?tab=receitas">Receitas recorrentes</a></nav>
     {params.error && <div className="auth-alert error">{params.error==="dados-invalidos"?"Confira os campos informados.":params.error==="divisao-invalida"?"A divisão compartilhada precisa somar exatamente o valor total.":params.error==="categoria-invalida"?"Escolha uma categoria ativa e válida para o tipo de recorrência.":"Não foi possível salvar. Tente novamente."}</div>}
