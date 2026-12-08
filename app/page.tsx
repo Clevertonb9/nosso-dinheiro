@@ -1,3 +1,5 @@
+import Link from "next/link";
+import MobileNav from "@/app/components/mobile-nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -6,61 +8,82 @@ const dateBR = (value:string) => new Date(value+"T12:00:00").toLocaleDateString(
 export default async function Home() {
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
-  if(!user) redirect("/login");
+  if(!user) return <main className="welcome-page">
+    <section className="welcome-card">
+      <div className="welcome-brand">💛 nosso <strong>dinheiro</strong></div>
+      <div className="welcome-illustration"><span className="welcome-couple">🧑‍🤝‍🧑</span><span className="welcome-heart">💛</span><span className="welcome-pig">🐷</span></div>
+      <span className="welcome-kicker">FINANÇAS A DOIS, COM LEVEZA</span>
+      <h1>Nosso Dinheiro 💛</h1>
+      <p>Um cantinho fofo e organizado para cuidar do dinheiro de vocês, sem abrir mão da privacidade de cada um.</p>
+      <div className="welcome-actions"><a className="welcome-primary" href="/login">Entrar na minha conta <span>→</span></a><a className="welcome-secondary" href="/login#signup">Criar novo casal 💛</a></div>
+      <div className="welcome-privacy">🔒 Cada pessoa tem seu próprio acesso. Receitas e gastos pessoais permanecem privados.</div>
+    </section>
+  </main>;
   const {data:membership}=await supabase.from("couple_memberships").select("couple_id,share_percentage").eq("user_id",user.id).maybeSingle();
   if(!membership) redirect("/casal");
 
   const now=new Date();
-  const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);
-  const chartStart=new Date(now.getFullYear(),now.getMonth()-5,1).toISOString().slice(0,10);
-  const nextWeek=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7).toISOString().slice(0,10);
-  const [{data:monthRows},{data:recentRows},{count:members}] = await Promise.all([
-    supabase.from("financial_transactions").select("kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",now.toISOString().slice(0,10)),
-    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(now);
+  const [localYear,localMonth,localDay]=today.split("-").map(Number);
+  const monthStart=`${localYear}-${String(localMonth).padStart(2,"0")}-01`;
+  const monthEnd=new Date(Date.UTC(localYear,localMonth,0)).toISOString().slice(0,10);
+  const chartStart=new Date(Date.UTC(localYear,localMonth-1-5,1)).toISOString().slice(0,10);
+  const nextWeek=new Date(Date.UTC(localYear,localMonth-1,localDay+7)).toISOString().slice(0,10);
+  const [{data:monthRows},{data:recentRows},{data:upcomingRows},{count:members}] = await Promise.all([
+    supabase.from("financial_transactions").select("id,kind,amount,status,visibility,description,owner_user_id,occurred_on").eq("couple_id",membership.couple_id).gte("occurred_on",chartStart).lte("occurred_on",today),
+    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,recurring_expense_id").eq("couple_id",membership.couple_id).order("created_at",{ascending:false}).limit(6),
+    supabase.from("financial_transactions").select("id,kind,description,amount,occurred_on,status,visibility,recurring_expense_id").eq("couple_id",membership.couple_id).eq("kind","expense").eq("status","pending").gte("occurred_on",today).lte("occurred_on",nextWeek).order("occurred_on",{ascending:true}),
     supabase.from("couple_memberships").select("*",{count:"exact",head:true}).eq("couple_id",membership.couple_id)
   ]);
 
   const allRows=monthRows??[];
-  const visibleMonth=allRows.filter(x=>x.occurred_on>=monthStart&&x.occurred_on<=now.toISOString().slice(0,10));
+  const sharedExpenseIds = allRows.filter(x=>x.kind==="expense"&&x.visibility==="shared").map(x=>x.id);
+  const {data:mySharedParts} = sharedExpenseIds.length ? await supabase.from("expense_shares").select("transaction_id,planned_amount").eq("member_user_id",user.id).in("transaction_id",sharedExpenseIds) : {data:[]};
+  const visibleMonth=allRows.filter(x=>x.occurred_on>=monthStart&&x.occurred_on<=monthEnd);
   const incomes=visibleMonth.filter(x=>x.kind==="income"&&x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
-  const expenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
-  const pendingExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="pending").reduce((s,x)=>s+Number(x.amount),0);
-  const salary=visibleMonth.filter(x=>x.kind==="income"&&x.status==="paid"&&x.visibility==="private"&&x.owner_user_id===user.id&&["salário","salario"].includes(String(x.description).trim().toLocaleLowerCase("pt-BR"))).reduce((s,x)=>s+Number(x.amount),0);
-  const salaryAvailable=salary-expenses;
+  const personalExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid"&&x.visibility==="private"&&x.owner_user_id===user.id).reduce((s,x)=>s+Number(x.amount),0);
+  const sharedExpenses=visibleMonth.filter(x=>x.kind==="expense"&&x.status==="paid"&&x.visibility==="shared").reduce((s,x)=>s+Number(x.amount),0);
+  const mySharedPaid=(mySharedParts??[]).filter(part=>visibleMonth.some(x=>x.id===part.transaction_id&&x.status==="paid")).reduce((s,x)=>s+Number(x.planned_amount),0);
+  const expenses=personalExpenses+mySharedPaid;
+
   const balance=incomes-expenses;
   const chartMonths=Array.from({length:6},(_,i)=>{
-    const date=new Date(now.getFullYear(),now.getMonth()-5+i,1);
-    const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+    const date=new Date(Date.UTC(localYear,localMonth-1-5+i,1));
+    const key=date.getUTCFullYear()+"-"+String(date.getUTCMonth()+1).padStart(2,"0");
     const rows=allRows.filter(x=>String(x.occurred_on).startsWith(key)&&x.status==="paid");
-    return {label:date.toLocaleDateString("pt-BR",{month:"short"}).replace(".",""),income:rows.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0),expense:rows.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0)};
+    return {label:date.toLocaleDateString("pt-BR",{month:"short",timeZone:"UTC"}).replace(".",""),income:rows.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0),expense:rows.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0)};
   });
   const chartMax=Math.max(1,...chartMonths.flatMap(x=>[x.income,x.expense]));
   const firstName=user.user_metadata?.display_name?.split(" ")[0] || user.email?.split("@")[0] || "Olá";
-  const todayLabel=now.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
-  const upcoming=(recentRows??[]).filter(x=>x.kind==="expense"&&x.status==="pending").slice(0,3);
+  const todayLabel=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",weekday:"long",day:"numeric",month:"long"}).format(now);
+  const upcoming=upcomingRows??[];
 
   const cards=[
-    {label:"Resultado do mês",value:money.format(balance),note:"Receitas menos despesas pagas",icon:"◈",className:""},
-    {label:"Receitas recebidas",value:money.format(incomes),note:"Neste mês",icon:"↗",className:"positive"},
-    {label:"Despesas pagas",value:money.format(expenses),note:"Neste mês",icon:"↘",className:""},
-    {label:"Despesas pendentes",value:money.format(pendingExpenses),note:"Aguardando pagamento",icon:"▣",className:""}
-  ];
-  return <main className="dashboard">
+    {label:"Minhas receitas",value:money.format(incomes),note:"Somente minhas entradas",icon:"💰",className:"positive"},
+    {label:"Meus gastos",value:money.format(personalExpenses),note:"Despesas pessoais pagas",icon:"🔒",className:""},
+    {label:"Nossos gastos compartilhados",value:money.format(sharedExpenses),note:"Total das despesas compartilhadas",icon:"💛",className:""},
+    {label:"Saldo pessoal",value:money.format(balance),note:"Minha receita menos minha parte dos gastos",icon:"🐷",className:""}
+  ];  return <main className="dashboard">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">N</div><div className="brand-name">nosso <span>dinheiro</span></div></div>
       <div className="nav-label">MENU PRINCIPAL</div>
       <nav className="nav">
-        <a className="nav-item active" href="/"><span className="nav-icon">⌂</span>Visão geral</a>
-        <a className="nav-item" href="/lancamentos"><span className="nav-icon">⇄</span>Lançamentos</a>
+        <Link className="nav-item active" href="/"><span className="nav-icon">⌂</span>Visão geral</Link>
+        <a className="nav-item" href="/lancamentos?scope=personal"><span className="nav-icon">🔒</span>Meus gastos</a>
+        <a className="nav-item" href="/lancamentos?scope=shared"><span className="nav-icon">💛</span>Nosso</a>
+        <a className="nav-item" href="/lancamentos?tipo=receita"><span className="nav-icon">↗</span>Receitas</a>
+        <a className="nav-item" href="/acerto"><span className="nav-icon">✓</span>Acerto de contas</a>
+        <a className="nav-item" href="/recorrentes"><span className="nav-icon">↻</span>Recorrentes</a>
+        <a className="nav-item" href="/categorias"><span className="nav-icon">♡</span>Categorias</a>
+        <a className="nav-item" href="/graficos"><span className="nav-icon">▥</span>Gráficos</a>
         <a className="nav-item" href="/casal"><span className="nav-icon">◎</span>Espaço do casal</a>
       </nav>
-      <div className="sidebar-bottom"><div className="nav-label">PREFERÊNCIAS</div><nav className="nav"><a className="nav-item" href="/casal"><span className="nav-icon">⚙</span>Configurações</a></nav></div>
+      <div className="sidebar-bottom"><div className="nav-label">PREFERÊNCIAS</div><nav className="nav"><a className="nav-item" href="/perfil"><span className="nav-icon">🐤</span>Meu perfil</a><a className="nav-item" href="/casal"><span className="nav-icon">⚙</span>Configurações</a></nav></div>
     </aside>
     <section className="main">
       <header className="topbar"><div><div className="eyebrow">{todayLabel}</div><h1>Visão geral</h1></div><div className="top-actions"><div className="avatar-pair"><div className="avatar one">{firstName.slice(0,1).toUpperCase()}</div><div className="avatar two">{members===2?"♥":"+"}</div></div></div></header>
       <div className="welcome"><h1>Olá, {firstName}! 👋</h1><p>Acompanhe a saúde financeira do espaço de vocês.</p></div>
       <div className="grid stats">{cards.map(card=><article className="card" key={card.label}><div className="stat-head"><span>{card.label}</span><span className="stat-icon">{card.icon}</span></div><div className="stat-value">{card.value}</div><div className="stat-foot">{card.note}</div></article>)}</div>
-      <div className="card salary-card" style={{marginBottom:20}}><div className="card-title-row"><div><div className="eyebrow">RENDA INDIVIDUAL</div><div className="card-title">Saldo disponível do salário</div></div><span className="stat-icon">🔒</span></div><div className="stat-value">{money.format(salaryAvailable)}</div><div className="stat-foot">Salário original: {money.format(salary)} · Despesas pagas neste mês: {money.format(expenses)}. O registro do salário não é alterado.</div></div>
       <div className="grid content-grid">
         <div className="grid">
           <article className="card balance-card"><div className="balance-label">Resultado financeiro do mês</div><div className="balance-value">{money.format(balance)}</div><div className="balance-foot"><span>{balance>=0?"↗":"↘"}</span><span>Considera apenas receitas e despesas pagas</span></div></article>
@@ -78,10 +101,11 @@ export default async function Home() {
         <div className="grid">
           <article className="card"><div className="card-title-row"><div className="card-title">Ações rápidas</div></div><div className="quick-actions"><a className="quick-action" href="/lancamentos?tipo=salario"><span>▣</span>Meu salário (privado)</a><a className="quick-action" href="/lancamentos?tipo=receita"><span>＋</span>Nova receita</a><a className="quick-action" href="/lancamentos?tipo=despesa"><span>－</span>Nova despesa</a><a className="quick-action" href="/casal"><span>♡</span>Espaço do casal</a></div></article>
           <article className="card"><div className="card-title-row"><div className="card-title">Participação no espaço</div><a className="card-link" href="/casal">Detalhes</a></div><div className="member-status"><strong>{members??0} de 2 participantes</strong><p>{members===2?"Os dois usuários estão conectados.":"Convide a outra pessoa para compartilhar as finanças."}</p></div>{members!==2&&<a className="auth-submit member-invite" href="/casal">Convidar parceiro <span>→</span></a>}</article>
-          <article className="card"><div className="card-title-row"><div className="card-title">Despesas pendentes</div><a className="card-link" href="/lancamentos">Ver histórico</a></div>{!upcoming.length?<p className="dashboard-empty">Nenhuma despesa pendente nos lançamentos recentes.</p>:upcoming.map(item=><div className="transaction" key={item.id}><div className="transaction-icon">◷</div><div className="transaction-info"><div className="transaction-name">{item.description}</div><div className="transaction-meta">{dateBR(item.occurred_on)}</div></div><div className="transaction-amount negative">{money.format(Number(item.amount))}</div></div>)}</article>
+          <article className="card"><div className="card-title-row"><div className="card-title">Próximas contas a vencer</div><a className="card-link" href="/lancamentos?proximos=7">Ver todas →</a></div>{!upcoming.length?<p className="dashboard-empty">Nenhuma conta nos próximos 7 dias. 💛</p>:upcoming.map(item=><div className="transaction" key={item.id}><div className="transaction-icon">◷</div><div className="transaction-info"><div className="transaction-name">{item.description}</div><div className="transaction-meta">{dateBR(item.occurred_on)} · {item.visibility==="shared"?"💛 Compartilhada":"🔒 Pessoal"} {item.recurring_expense_id?"· 🔁":""}</div></div><div className="transaction-amount negative">{money.format(Number(item.amount))}</div></div>)}</article>
         </div>
       </div>
     </section>
-    <nav className="mobile-nav"><a href="/"><span>⌂</span>Início</a><a href="/lancamentos"><span>⇄</span>Lançamentos</a><a href="/casal"><span>♡</span>Casal</a></nav>
+
+  <MobileNav active="home"/>
   </main>;
 }

@@ -76,8 +76,8 @@ h1 { font: 800 25px Manrope, sans-serif; margin: 0; letter-spacing: -.8px; }
 .balance-label { color: #dce8ff; font-size: 12px; }
 .balance-value { font: 800 28px Manrope, sans-serif; margin: 10px 0 18px; }
 .balance-foot { display: flex; gap: 8px; color: #e2ecff; font-size: 11px; }
-.chart-placeholder { height: 165px; display: flex; align-items: end; gap: 13px; padding: 8px 5px 0; border-bottom: 1px solid var(--line); }
-.bar-group { flex: 1; height: 100%; display: flex; align-items: end; justify-content: center; gap: 4px; position: relative; }
+.chart-placeholder { height: 165px; display: flex; align-items: flex-end; gap: 13px; padding: 8px 5px 0; border-bottom: 1px solid var(--line); }
+.bar-group { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; position: relative; }
 .bar { width: 10px; border-radius: 5px 5px 0 0; background: #dce7fb; }
 .bar.income { background: #4b83ed; }
 .chart-labels { display: flex; justify-content: space-around; color: #9aa3b2; font-size: 10px; padding-top: 9px; }
@@ -163,7 +163,7 @@ h1 { font: 800 25px Manrope, sans-serif; margin: 0; letter-spacing: -.8px; }
 
 .transactions-page { min-height:100vh; padding:30px 18px 60px; background:radial-gradient(circle at 15% 10%,#e8f0ff 0,transparent 34%),#f6f8fb; }
 .transactions-wrap { width:min(1180px,100%); margin:0 auto; }
-.transactions-heading { display:flex; justify-content:space-between; align-items:end; gap:16px; margin:12px 0 24px; }
+.transactions-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin:12px 0 24px; }
 .transactions-heading h1 { font:800 30px Manrope,sans-serif; letter-spacing:-1px; margin:8px 0; }
 .transactions-heading p { color:var(--muted); font-size:13px; margin:0; }
 .transactions-back { color:var(--primary); font-size:12px; font-weight:700; }
